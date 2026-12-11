@@ -401,9 +401,10 @@
             #main-table #result-row .cat-cell {
                 background-color: #eff6ff;
             }
+            #main-table #result-row .cat-cell.result-label { font-size: 11.5px; white-space: nowrap; }
             #main-table #result-row.result-pos .cat-cell { background-color: #ecfdf5; }
             #main-table #result-row.result-neg .cat-cell { background-color: #fef2f2; }
-            #main-table thead th.cat-col { width: 172px !important; min-width: 172px !important; }
+            #main-table thead th.cat-col { width: 124px !important; min-width: 124px !important; }
             .row-name-input { font-size: 10.5px !important; word-break: normal !important; overflow-wrap: break-word !important; }
             .idrar-toggle-btn { font-size: 10.5px; }
             .time-col { width: 68px; }
@@ -2321,7 +2322,7 @@
 
         bodyHtml += `<tr class="highlight-balance" id="row-toplam-denge">
             <td class="action-cell"></td>
-            <td class="cat-cell">TOPLAM DENGE (KÜMÜLATİF)</td>`;
+            <td class="cat-cell">TOPLAM DENGE<br>(KÜMÜLATİF)</td>`;
         for (let i = 1; i <= appState.hours; i++) {
             bodyHtml += `<td class="balance-val" id="toplam-denge-${i}"></td>`;
         }
@@ -2333,7 +2334,7 @@
         // SONUÇ SATIRI
         bodyHtml += `<tr id="result-row">
             <td class="action-cell"></td>
-            <td class="cat-cell">SONUÇ (EN SON TOPLAM DENGE)</td>
+            <td class="cat-cell result-label">SONUÇ<br>(EN SON<br>TOPLAM DENGE)</td>
             <td colspan="${appState.hours + 1}" id="final-result">0 ML</td>
         </tr>`;
 
@@ -2386,7 +2387,7 @@
                       data-type="${type}" data-row="${index}"
                       oninput="autoSizeName(this)"
                       onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}"
-                      onchange="handleRowNameChange(this)" title="Satır adını düzenlemek için tıklayın">${escapeAttr(row.name)}</textarea>`;
+                      onchange="handleRowNameChange(this)" title="Satır adını düzenlemek için tıklayın">${escapeAttr(displayRowName(row.name, row.key))}</textarea>`;
 
         let html = `<tr class="${type}-row ${autoClass} ${specialClass}" draggable="true" data-type="${type}" data-index="${index}">
             <td class="action-cell"><span class="drag-handle" title="Sıralamak için sürükle">☰</span></td>
@@ -2427,13 +2428,21 @@
         saveState();
     }
 
+    const STACKED_NAME_KEYS = ['bazal', 'cerrahi', 'kanama', 'batin', 'spanc'];
+    function displayRowName(name, key) {
+        const clean = String(name ?? '').replace(/\s*\n\s*/g, ' ').trim();
+        if (STACKED_NAME_KEYS.includes(key)) return clean.replace(' ', '\n');
+        return clean;
+    }
+
     function handleRowNameChange(input) {
         const type = input.getAttribute('data-type');
         const idx = parseInt(input.getAttribute('data-row'), 10);
         const list = type === 'pos' ? appState.rowsPos : appState.rowsNeg;
         if (list[idx]) {
-            list[idx].name = input.value.trim() || (type === 'pos' ? 'YENİ GİREN' : 'YENİ ÇIKAN');
-            input.value = list[idx].name;
+            list[idx].name = input.value.replace(/\s*\n\s*/g, ' ').trim() || (type === 'pos' ? 'YENİ GİREN' : 'YENİ ÇIKAN');
+            input.value = displayRowName(list[idx].name, list[idx].key);
+            autoSizeName(input);
             saveState();
         }
     }
