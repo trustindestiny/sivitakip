@@ -1941,7 +1941,7 @@
 
         <div class="param-group">
             <label for="aclik-suresi">Açlık (saat):</label>
-            <input type="number" id="aclik-suresi" class="param-input" min="0" max="48" step="1" value="8" oninput="onClinicalParamChange()">
+            <input type="number" inputmode="numeric" pattern="[0-9]*" id="aclik-suresi" class="param-input" min="0" max="48" step="1" value="8" oninput="onClinicalParamChange()">
             <span id="aclik-pill" class="info-pill">Açlık Defisiti: —</span>
         </div>
 
@@ -2410,7 +2410,7 @@
 
             html += `<td>
                 <div class="cell-wrap">
-                    <input type="number" step="any" inputmode="decimal" class="fluid-input ${type}-input ${inputStateClass}"
+                    <input type="number" step="any" inputmode="numeric" pattern="[0-9]*" class="fluid-input ${type}-input ${inputStateClass}"
                            id="cell-${type}-${index}-${i}"
                            data-row="${index}" data-type="${type}" data-hour="${i}"
                            value="${val}" oninput="handleInput(this)">
