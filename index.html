@@ -119,8 +119,8 @@
         .btn-print { background: #1e293b; color: #fff; }
         .btn-print:hover { background: #0f172a; }
 
-        .btn-png { background: #0d9488; color: #fff; }
-        .btn-png:hover { background: #0f766e; }
+        .btn-png { background: #16a34a; color: #fff; }
+        .btn-png:hover { background: #15803d; }
 
         .btn-install { background: #2563eb; color: #fff; display: none; }
         .btn-install:hover { background: #1d4ed8; }
@@ -226,9 +226,45 @@
                 padding: 8px;
                 gap: 8px;
             }
+            .clinical-bar {
+                display: grid !important;
+                grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+                align-items: stretch !important;
+                gap: 6px !important;
+            }
             .param-group {
-                width: 100%;
-                justify-content: flex-start;
+                width: 100% !important;
+                min-width: 0 !important;
+                flex-direction: column !important;
+                flex-wrap: nowrap !important;
+                align-items: stretch !important;
+                justify-content: flex-start !important;
+                gap: 4px !important;
+            }
+            .param-group label {
+                white-space: normal !important;
+                font-size: 10.5px !important;
+                line-height: 1.2 !important;
+                text-align: center !important;
+                min-height: 2.5em !important;
+                display: flex !important;
+                align-items: flex-end !important;
+                justify-content: center !important;
+            }
+            .param-group .param-input {
+                width: 100% !important;
+                min-width: 0 !important;
+                box-sizing: border-box !important;
+                height: 34px !important;
+                font-size: 14px !important;
+            }
+            .param-group .info-pill {
+                white-space: normal !important;
+                text-align: center !important;
+                font-size: 10px !important;
+                line-height: 1.2 !important;
+                border-radius: 8px !important;
+                padding: 3px 4px !important;
             }
             .table-scroll {
                 -webkit-overflow-scrolling: touch;
@@ -258,7 +294,9 @@
             }
             #main-table #result-row.result-pos .cat-cell { background-color: #ecfdf5; }
             #main-table #result-row.result-neg .cat-cell { background-color: #fef2f2; }
-            .cat-col { width: 150px; }
+            #main-table thead th.cat-col { width: 172px !important; min-width: 172px !important; }
+            .row-name-input { font-size: 10.5px !important; word-break: normal !important; overflow-wrap: break-word !important; }
+            .idrar-toggle-btn { font-size: 10.5px; }
             .time-col { width: 68px; }
             .total-col { width: 62px; }
             .iv-modal-overlay { padding: 6px; }
@@ -595,7 +633,13 @@
             gap: 4px;
         }
 
-        input.row-name-input {
+        .row-name-input {
+            display: block;
+            resize: none;
+            overflow: hidden;
+            white-space: normal;
+            word-break: break-word;
+            line-height: 1.25;
             width: 100%;
             min-width: 0;
             border: none;
@@ -608,7 +652,7 @@
             border-radius: 2px;
         }
 
-        input.row-name-input:focus {
+        .row-name-input:focus {
             outline: 1.5px solid var(--primary);
             background: #eff6ff;
         }
@@ -1071,6 +1115,8 @@
             font-variant-numeric: tabular-nums;
         }
         .idrar-toggle-btn {
+            text-align: left;
+            white-space: normal;
             display: inline-flex;
             align-items: center;
             gap: 5px;
@@ -1152,6 +1198,11 @@
             color: #065f46;
             border-color: #10b981;
         }
+
+        .footnotes-toggle { margin-top: 10px; }
+        .footnotes-box.collapsed { display: none; }
+        .sheet-container.capturing-png .footnotes-box.collapsed { display: block !important; }
+        .sheet-container.capturing-png .footnotes-toggle { display: none !important; }
 
         /* Dipnotlar Kutusu */
         .footnotes-box {
@@ -1396,7 +1447,6 @@
             }
 
             /* Çift çerçeve sorununu tamamen yok et */
-            #main-table input.row-name-input,
             #main-table input.fluid-input,
             #main-table input[type="text"],
             #main-table input[type="number"] {
@@ -1420,9 +1470,18 @@
                 -moz-appearance: textfield !important;
             }
 
-            #main-table input.row-name-input {
+            #main-table .row-name-input {
+                border: none !important;
+                outline: none !important;
+                background: transparent !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                font: inherit !important;
+                color: #000000 !important;
                 text-align: left !important;
                 font-weight: 600 !important;
+                overflow: visible !important;
             }
 
             #main-table input.fluid-input {
@@ -1545,6 +1604,7 @@
             }
 
             /* Dipnotlar kutusu */
+            .footnotes-box.collapsed { display: block !important; }
             .footnotes-box {
                 width: 100% !important;
                 margin-top: 6px !important;
@@ -1579,8 +1639,7 @@
     </div>
     <div class="toolbar-group">
         <button type="button" id="btn-install-pwa" class="btn btn-install" onclick="installPWA()">📲 Yükle</button>
-        <button type="button" id="btn-export-png" class="btn btn-png" onclick="exportOrSharePNG()" title="PNG oluştur (Mobilde WhatsApp/Paylaş açar)">📸 PNG / Paylaş</button>
-        <button type="button" class="btn btn-neutral" onclick="exportCSV()" title="Excel uyumlu CSV olarak indir">📥 CSV</button>
+        <button type="button" id="btn-export-png" class="btn btn-png" onclick="exportOrSharePNG()" title="Çizelgeyi görsel olarak WhatsApp vb. ile gönder">💬 Gönder</button>
         <div class="toolbar-divider"></div>
         <button type="button" class="btn btn-print" onclick="prepareAndPrint()">🖨️ Yazdır</button>
         <button type="button" class="btn btn-clear" onclick="clearAll()">🗑️ Temizle</button>
@@ -1765,12 +1824,6 @@
         <div class="param-group">
             <label for="cerrahi-sinif">Cerrahi Sınıf (mL/kg/sa):</label>
             <input type="number" id="cerrahi-sinif" class="param-input" min="0" max="20" step="0.5" placeholder="0" oninput="onClinicalParamChange()">
-            <div class="quick-pills" id="sinif-pills">
-                <button type="button" class="pill-btn" data-val="2" onclick="setCerrahiSinif(2)">Minimal (2)</button>
-                <button type="button" class="pill-btn" data-val="4" onclick="setCerrahiSinif(4)">Orta (4)</button>
-                <button type="button" class="pill-btn" data-val="6" onclick="setCerrahiSinif(6)">Majör (6)</button>
-                <button type="button" class="pill-btn" data-val="8" onclick="setCerrahiSinif(8)">Çok Majör (8-10)</button>
-            </div>
         </div>
     </div>
 
@@ -1790,8 +1843,9 @@
         </table>
     </div>
 
-    <!-- DİPNOTLAR -->
-    <div class="footnotes-box">
+    <!-- DİPNOTLAR (butona tıklanınca açılır) -->
+    <button type="button" id="btn-toggle-footnotes" class="btn btn-neutral footnotes-toggle no-print" aria-expanded="false" onclick="toggleFootnotes()">ℹ️ Açıklamalar <span id="footnotes-chevron">▸</span></button>
+    <div class="footnotes-box collapsed" id="footnotes-box">
         <p><strong>¹ Bazal Gereksinim (Holliday-Segar 4-2-1 Kuralı):</strong> İlk 10 kg için 4 mL/kg/sa, 10–20 kg arası için 2 mL/kg/sa, &gt;20 kg için 1 mL/kg/sa.</p>
         <p><strong>² Açlık Defisiti:</strong> Bazal hız × Açlık süresi; 1. saatte %50, 2. saatte %25 ve 3. saatte %25 olarak dağıtılır.</p>
         <p><strong>³ Cerrahi Evaporasyon (3. Boşluk / Evaporasyon):</strong> Minimal 2, Orta 4, Majör 6, Çok Majör 8–10 mL/kg/sa (2. saatten itibaren otomatik eklenir).</p>
@@ -2069,21 +2123,6 @@
         calculateAll();
     }
 
-    function setCerrahiSinif(val) {
-        document.getElementById('cerrahi-sinif').value = val;
-        onClinicalParamChange();
-    }
-
-    function updateSinifPills(sinifVal) {
-        const num = parseFloat(sinifVal);
-        const pills = document.querySelectorAll('#sinif-pills .pill-btn');
-        pills.forEach(btn => {
-            const v = parseFloat(btn.getAttribute('data-val'));
-            const isActive = v === 8 ? (num >= 8 && num <= 10) : (num === v);
-            btn.classList.toggle('active', isActive);
-        });
-    }
-
     function renderTable() {
         const thead = document.getElementById('table-head');
         let headHtml = `<tr>
@@ -2182,7 +2221,27 @@
 
         makeRowsDraggable();
         bindKeyboardNavigation();
+        autoSizeAllNames();
     }
+
+    function toggleFootnotes() {
+        const box = document.getElementById('footnotes-box');
+        const btn = document.getElementById('btn-toggle-footnotes');
+        const open = box.classList.toggle('collapsed') === false;
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        document.getElementById('footnotes-chevron').textContent = open ? '▾' : '▸';
+    }
+
+    function autoSizeName(el) {
+        el.style.height = 'auto';
+        el.style.height = el.scrollHeight + 'px';
+    }
+    function autoSizeAllNames() {
+        document.querySelectorAll('textarea.row-name-input').forEach(autoSizeName);
+    }
+    window.addEventListener('resize', autoSizeAllNames);
+    window.addEventListener('load', autoSizeAllNames);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(autoSizeAllNames);
 
     function escapeAttr(str) {
         return String(str ?? '')
@@ -2203,9 +2262,11 @@
                     <span>${escapeAttr(row.name)}</span>
                     <span class="idrar-chevron no-print" id="idrar-chevron">${appState.showUrineRate ? '▾' : '▸'}</span>
                </button>`
-            : `<input type="text" class="row-name-input" value="${escapeAttr(row.name)}"
+            : `<textarea rows="1" class="row-name-input" spellcheck="false"
                       data-type="${type}" data-row="${index}"
-                      onchange="handleRowNameChange(this)" title="Satır adını düzenlemek için tıklayın">`;
+                      oninput="autoSizeName(this)"
+                      onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}"
+                      onchange="handleRowNameChange(this)" title="Satır adını düzenlemek için tıklayın">${escapeAttr(row.name)}</textarea>`;
 
         let html = `<tr class="${type}-row ${autoClass} ${specialClass}" draggable="true" data-type="${type}" data-index="${index}">
             <td class="action-cell"><span class="drag-handle" title="Sıralamak için sürükle">☰</span></td>
@@ -2306,7 +2367,6 @@
             kilo > 0 ? `Bazal (4-2-1): ${basalRate} mL/sa` : 'Bazal (4-2-1): —';
         document.getElementById('aclik-pill').textContent =
             kilo > 0 && aclikSuresi > 0 ? `Toplam Açlık: ${totalFasting} mL` : 'Açlık Defisiti: —';
-        updateSinifPills(sinif);
 
         // Otomatik satırların indekslerini key üzerinden güvenli bul
         const bazalIdx = appState.rowsNeg.findIndex(r => r.key === 'bazal');
@@ -2603,7 +2663,7 @@
 
         // Yeni eklenen satırın ad kutusuna odaklan
         const idx = (type === 'pos' ? appState.rowsPos.length : appState.rowsNeg.length) - 1;
-        const nameInput = document.querySelector(`input.row-name-input[data-type="${type}"][data-row="${idx}"]`);
+        const nameInput = document.querySelector(`.row-name-input[data-type="${type}"][data-row="${idx}"]`);
         if (nameInput) {
             nameInput.focus();
             nameInput.select();
@@ -2893,7 +2953,7 @@
 
         rows.forEach(row => {
             row.addEventListener('dragstart', (e) => {
-                if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+                if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) {
                     e.preventDefault();
                     return;
                 }
@@ -3052,7 +3112,7 @@
             return;
         }
 
-        const origText = btn ? btn.textContent : '';
+        const origHtml = btn ? btn.innerHTML : '';
         if (btn) {
             btn.disabled = true;
             btn.textContent = '⏳ Hazırlanıyor...';
@@ -3109,7 +3169,7 @@
         } finally {
             if (btn) {
                 btn.disabled = false;
-                btn.textContent = origText;
+                btn.innerHTML = origHtml;
             }
         }
     }
