@@ -148,12 +148,12 @@
         .btn-clear { background: #fff1f2; color: #be123c; border-color: #fecdd3; }
         .btn-clear:hover { background: #ffe4e6; }
 
-        /* PNG YAKALAMA MODU (Temiz paylaşım görüntüsü — dipnotlar dahil) */
+        /* PNG YAKALAMA MODU (Temiz, dikey paylaşım görüntüsü — dipnotsuz) */
         .sheet-container.capturing-png {
             width: max-content !important;
-            min-width: 760px !important;
+            min-width: 0 !important;
             max-width: none !important;
-            padding: 16px 18px !important;
+            padding: 14px 12px !important;
             box-shadow: none !important;
             border: 1px solid #cbd5e1 !important;
             border-radius: 0 !important;
@@ -1221,8 +1221,13 @@
 
         .footnotes-toggle { margin-top: 10px; }
         .footnotes-box.collapsed { display: none; }
-        .sheet-container.capturing-png .footnotes-box.collapsed { display: block !important; }
+        .sheet-container.capturing-png .footnotes-box,
+        .sheet-container.capturing-png .footnotes-box.collapsed,
         .sheet-container.capturing-png .footnotes-toggle { display: none !important; }
+        .sheet-container.capturing-png #main-table thead th.cat-col { width: 150px !important; min-width: 150px !important; }
+        .sheet-container.capturing-png .time-col { width: 58px !important; }
+        .sheet-container.capturing-png .total-col { width: 54px !important; }
+        .sheet-container.capturing-png .print-header-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 
         /* Dipnotlar Kutusu */
         .footnotes-box {
@@ -3161,7 +3166,7 @@
                 useCORS: true,
                 scrollX: 0,
                 scrollY: -window.scrollY,
-                windowWidth: Math.max(sheet.scrollWidth + 40, 900)
+                windowWidth: Math.max(sheet.scrollWidth + 40, 420)
             });
 
             sheet.classList.remove('capturing-png');
