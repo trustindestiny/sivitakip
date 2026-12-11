@@ -71,6 +71,26 @@
             z-index: 50;
         }
 
+        .app-brand {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin: 0 auto 10px auto;
+        }
+        .app-brand-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 9px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+        }
+        .app-brand-name {
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: 0.2px;
+            color: #1e3a8a;
+        }
+
         .toolbar-group {
             display: flex;
             align-items: center;
@@ -1626,6 +1646,12 @@
     </style>
 </head>
 <body>
+
+<!-- UYGULAMA BAŞLIĞI -->
+<div class="app-brand no-print">
+    <img src="icon-192.png" alt="" class="app-brand-icon" width="36" height="36">
+    <span class="app-brand-name">Sıvı Takip</span>
+</div>
 
 <!-- FORM DIŞI ÜST ARAÇ ÇUBUĞU -->
 <div class="top-toolbar no-print">
