@@ -3079,6 +3079,43 @@
         });
     }
 
+    /* iOS klavye üstündeki ▲ / ▼ okları: yana değil, aynı sütunda yukarı / aşağı gitsin */
+    (function setupVerticalAccessoryNav() {
+        let lastCell = null;
+        let lastTouch = 0;
+        let redirecting = false;
+        const markTouch = () => { lastTouch = Date.now(); };
+        document.addEventListener('touchstart', markTouch, { passive: true, capture: true });
+        document.addEventListener('pointerdown', markTouch, { passive: true, capture: true });
+        document.addEventListener('mousedown', markTouch, { passive: true, capture: true });
+
+        const tableFields = () => Array.from(document.querySelectorAll('#main-table input, #main-table textarea'));
+
+        document.addEventListener('focusin', (e) => {
+            const el = e.target;
+            if (redirecting) return;
+            const inTable = el && el.closest && el.closest('#main-table');
+            const prev = lastCell;
+            if (el && el.classList && el.classList.contains('fluid-input')) lastCell = el;
+            if (!inTable || !prev || !document.body.contains(prev) || el === prev) return;
+            // Kullanıcı doğrudan dokunduysa karışma
+            if (Date.now() - lastTouch < 600) return;
+
+            const fields = tableFields();
+            const dir = fields.indexOf(el) > fields.indexOf(prev) ? 1 : -1;
+            const hour = prev.getAttribute('data-hour');
+            const rows = Array.from(document.querySelectorAll('#main-table tr.pos-row, #main-table tr.neg-row'));
+            const nextTr = rows[rows.indexOf(prev.closest('tr')) + dir];
+            const target = nextTr && nextTr.querySelector(`input.fluid-input[data-hour="${hour}"]`);
+            if (!target) return;
+            redirecting = true;
+            target.focus();
+            try { target.select(); } catch (_) {}
+            lastCell = target;
+            redirecting = false;
+        });
+    })();
+
     function makeRowsDraggable() {
         const rows = document.querySelectorAll('tr[draggable="true"]');
         let draggedRow = null;
