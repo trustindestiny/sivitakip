@@ -1,0 +1,3534 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0f62fe">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Sıvı Takip">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <title>Sıvı Takip — Anestezi Sıvı Takip Çizelgesi</title>
+    <script src="html2canvas.min.js" defer onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';document.head.appendChild(s);"></script>
+    <style>
+        :root {
+            --bg-page: #f1f5f9;
+            --bg-surface: #ffffff;
+            --border-color: #cbd5e1;
+            --border-strong: #64748b;
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --primary: #0f62fe;
+            --primary-hover: #0353e9;
+            --pos-bg: #ecfdf5;
+            --pos-header: #d1fae5;
+            --pos-text: #065f46;
+            --neg-bg: #fef2f2;
+            --neg-header: #fee2e2;
+            --neg-text: #991b1b;
+            --balance-bg: #fefce8;
+            --balance-border: #eab308;
+            --alert-bg: #fee2e2;
+            --alert-text: #b91c1c;
+            --radius: 8px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            font-size: 13px;
+            margin: 0;
+            padding: 14px 18px 28px;
+            background-color: var(--bg-page);
+            color: var(--text-main);
+        }
+
+        /* =====================================================================
+           FORM DIŞI ÜST ARAÇ ÇUBUĞU (.top-toolbar)
+           ===================================================================== */
+        .top-toolbar {
+            width: fit-content;
+            min-width: 720px;
+            max-width: 100%;
+            margin: 0 auto 10px auto;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+            position: sticky;
+            top: 8px;
+            z-index: 50;
+        }
+
+        .toolbar-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .toolbar-divider {
+            width: 1px;
+            height: 22px;
+            background: var(--border-color);
+            margin: 0 2px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 11px;
+            border: 1px solid transparent;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1.2;
+            transition: all 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .btn-pos { background: #10b981; color: #fff; }
+        .btn-pos:hover { background: #059669; }
+
+        .btn-neg { background: #ef4444; color: #fff; }
+        .btn-neg:hover { background: #dc2626; }
+
+        .btn-hour { background: #0f62fe; color: #fff; }
+        .btn-hour:hover { background: #0353e9; }
+
+        .btn-calc { background: #f8fafc; color: #0f172a; border-color: #cbd5e1; }
+        .btn-calc:hover { background: #e2e8f0; }
+        .btn-calc.active { background: #e0e7ff; color: #1e3a8a; border-color: #818cf8; }
+
+        .btn-neutral { background: #f8fafc; color: #334155; border-color: #cbd5e1; }
+        .btn-neutral:hover { background: #e2e8f0; color: #0f172a; }
+
+        .btn-print { background: #1e293b; color: #fff; }
+        .btn-print:hover { background: #0f172a; }
+
+        .btn-png { background: #0d9488; color: #fff; }
+        .btn-png:hover { background: #0f766e; }
+
+        .btn-install { background: #2563eb; color: #fff; display: none; }
+        .btn-install:hover { background: #1d4ed8; }
+
+        .btn-clear { background: #fff1f2; color: #be123c; border-color: #fecdd3; }
+        .btn-clear:hover { background: #ffe4e6; }
+
+        /* PNG YAKALAMA MODU (Temiz paylaşım görüntüsü — dipnotlar dahil) */
+        .sheet-container.capturing-png {
+            width: max-content !important;
+            min-width: 760px !important;
+            max-width: none !important;
+            padding: 16px 18px !important;
+            box-shadow: none !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 0 !important;
+            background: #ffffff !important;
+        }
+        .sheet-container.capturing-png .print-header {
+            display: flex !important;
+            flex-direction: column;
+            gap: 5px;
+            margin-bottom: 10px;
+            padding-bottom: 6px;
+            border-bottom: 2px solid #1e3a8a;
+        }
+        .sheet-container.capturing-png .print-header-title-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 12px;
+        }
+        .sheet-container.capturing-png .print-title {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 800;
+            color: #1e3a8a;
+        }
+        .sheet-container.capturing-png .print-meta-timestamp {
+            font-size: 11px;
+            color: #475569;
+        }
+        .sheet-container.capturing-png .print-header-grid {
+            display: grid !important;
+            grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+            gap: 6px;
+            padding: 5px 8px;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            font-size: 11px;
+        }
+        .sheet-container.capturing-png .print-label { font-weight: 600; color: #475569; }
+        .sheet-container.capturing-png .print-value { font-weight: 800; color: #0f172a; }
+        .sheet-container.capturing-png .sheet-title,
+        .sheet-container.capturing-png .clinical-bar,
+        .sheet-container.capturing-png .bleeding-alert-wrap,
+        .sheet-container.capturing-png .action-cell,
+        .sheet-container.capturing-png .btn-delete-row,
+        .sheet-container.capturing-png .btn-delete-col,
+        .sheet-container.capturing-png .idrar-chevron {
+            display: none !important;
+        }
+        .sheet-container.capturing-png .table-scroll {
+            overflow: visible !important;
+        }
+        .sheet-container.capturing-png .footnotes-box {
+            width: 100% !important;
+            min-width: 0 !important;
+        }
+
+        /* MOBİL UYUMLU TASARIM (iOS & Android) */
+        @media (max-width: 768px) {
+            body {
+                padding: 8px 6px 24px;
+                font-size: 12px;
+            }
+            .top-toolbar,
+            .calc-drawer,
+            .sheet-container {
+                width: 100% !important;
+                min-width: 0 !important;
+                max-width: 100% !important;
+            }
+            .top-toolbar {
+                position: static;
+                padding: 8px;
+                gap: 6px;
+            }
+            .toolbar-divider { display: none; }
+            .btn {
+                padding: 7px 9px;
+                font-size: 11.5px;
+            }
+            .sheet-container {
+                padding: 10px 8px 12px;
+            }
+            .sheet-title {
+                font-size: 15px;
+                margin-bottom: 8px;
+            }
+            .clinical-bar {
+                padding: 8px;
+                gap: 8px;
+            }
+            .param-group {
+                width: 100%;
+                justify-content: flex-start;
+            }
+            .table-scroll {
+                -webkit-overflow-scrolling: touch;
+            }
+            /* Mobilde yatay kaydırırken KATEGORİ sütunu solda sabit kalsın */
+            #main-table .cat-col,
+            #main-table .cat-cell {
+                position: sticky;
+                left: 0;
+                z-index: 3;
+                background-color: #ffffff;
+                box-shadow: 2px 0 4px rgba(15, 23, 42, 0.06);
+            }
+            #main-table thead th.cat-col {
+                background-color: #f8fafc;
+                z-index: 4;
+            }
+            #main-table .total-pos-row .cat-cell,
+            #main-table .total-neg-row .cat-cell {
+                background-color: #dbeafe;
+            }
+            #main-table .highlight-balance .cat-cell {
+                background-color: var(--balance-bg);
+            }
+            #main-table #result-row .cat-cell {
+                background-color: #eff6ff;
+            }
+            #main-table #result-row.result-pos .cat-cell { background-color: #ecfdf5; }
+            #main-table #result-row.result-neg .cat-cell { background-color: #fef2f2; }
+            .cat-col { width: 150px; }
+            .time-col { width: 68px; }
+            .total-col { width: 62px; }
+            .iv-modal-overlay { padding: 6px; }
+            .iv-modal { max-height: 94vh; }
+            .iv-search-input { width: 100%; }
+            .calc-drawer { grid-template-columns: 1fr; }
+        }
+
+        /* =====================================================================
+           AÇILIR KAPANIR KLİNİK HESAPLAYICI PANELİ (.calc-drawer)
+           ===================================================================== */
+        .calc-drawer {
+            width: fit-content;
+            min-width: 720px;
+            max-width: 100%;
+            margin: 0 auto 10px auto;
+            display: none;
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            gap: 10px;
+        }
+
+        .calc-drawer.open {
+            display: grid;
+        }
+
+        .calc-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 12px 14px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+        }
+
+        .calc-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .calc-card-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #1e293b;
+            margin: 0;
+        }
+
+        .calc-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px 10px;
+            margin-bottom: 10px;
+        }
+
+        .calc-field {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .calc-field label {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .calc-field input,
+        .calc-field select {
+            padding: 5px 7px;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            font-size: 12px;
+            background: #fff;
+            color: var(--text-main);
+        }
+
+        .calc-inline-pair {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+        }
+
+        .calc-inline-pair input {
+            width: 50%;
+            min-width: 0;
+        }
+
+        .calc-result-bar {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 8px 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 12px;
+            margin-bottom: 8px;
+        }
+
+        .calc-result-bar strong {
+            font-size: 14px;
+            color: #0f172a;
+        }
+
+        .calc-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .calc-note {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+
+        .abl-status-ok { color: #065f46; font-weight: 700; }
+        .abl-status-warn { color: #b45309; font-weight: 700; }
+        .abl-status-danger { color: #b91c1c; font-weight: 700; }
+
+        /* =====================================================================
+           ANA FORM KAĞIDI (.sheet-container)
+           ===================================================================== */
+        .sheet-container {
+            width: fit-content;
+            min-width: 720px;
+            max-width: 100%;
+            margin: 0 auto;
+            background-color: var(--bg-surface);
+            padding: 14px 16px 16px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.07);
+            border-radius: var(--radius);
+            border: 1px solid var(--border-color);
+        }
+
+        .sheet-title {
+            text-align: center;
+            font-size: 17px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            margin: 0 0 12px 0;
+            text-transform: uppercase;
+            color: #0f172a;
+        }
+
+        /* Klinik Parametreler Çubuğu (.clinical-bar) */
+        .clinical-bar {
+            width: 0;
+            min-width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 8px 10px;
+            margin-bottom: 12px;
+        }
+
+        .param-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .param-group label {
+            font-weight: 700;
+            font-size: 12px;
+            color: #1e293b;
+            white-space: nowrap;
+        }
+
+        .param-input {
+            width: 68px;
+            padding: 5px 6px;
+            border: 1px solid #94a3b8;
+            border-radius: 5px;
+            text-align: center;
+            font-weight: 700;
+            font-size: 13px;
+            color: #0f172a;
+            background: #fff;
+        }
+
+        .param-input:focus {
+            outline: 2px solid #93c5fd;
+            border-color: var(--primary);
+        }
+
+        .info-pill {
+            font-size: 11px;
+            font-weight: 600;
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 3px 8px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .quick-pills {
+            display: inline-flex;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+
+        .pill-btn {
+            padding: 3px 7px;
+            font-size: 11px;
+            font-weight: 600;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            background: #fff;
+            color: #334155;
+            cursor: pointer;
+            transition: all 0.12s;
+        }
+
+        .pill-btn:hover {
+            background: #e2e8f0;
+        }
+
+        .pill-btn.active {
+            background: #0f62fe;
+            color: #fff;
+            border-color: #0f62fe;
+        }
+
+        /* =====================================================================
+           KOMPAKT TABLO TASARIMI (#main-table)
+           ===================================================================== */
+        .table-scroll {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        #main-table {
+            width: auto;
+            margin: 0 auto;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+
+        #main-table th,
+        #main-table td {
+            border: 1px solid #cbd5e1;
+            padding: 2px 3px;
+            vertical-align: middle;
+        }
+
+        #main-table thead th {
+            background-color: #f8fafc;
+            color: #0f172a;
+            text-align: center;
+            font-weight: 700;
+            font-size: 11px;
+            padding: 6px 2px;
+            white-space: nowrap;
+            border-bottom: 1.5px solid var(--border-strong);
+        }
+
+        /* Kompakt Sütun Genişlikleri (Yarı Yarıya Daraltılmış) */
+        .action-cell {
+            width: 22px;
+            text-align: center;
+            padding: 1px !important;
+        }
+
+        .cat-col {
+            width: 195px;
+            text-align: left !important;
+            padding-left: 6px !important;
+        }
+
+        .time-col {
+            width: 74px;
+        }
+
+        .time-range-sub {
+            display: block;
+            font-size: 10px;
+            font-weight: 600;
+            color: #334155;
+            margin-top: 2px;
+            letter-spacing: -0.2px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Bölüm arası temiz boşluk satırı */
+        tr.spacer-row td {
+            border: none !important;
+            background: transparent !important;
+            height: 14px;
+            padding: 0 !important;
+        }
+
+        .total-col {
+            width: 68px;
+        }
+
+        /* Bölüm Başlıkları (Mavi) */
+        .section-header td {
+            font-weight: 800;
+            font-size: 12px;
+            letter-spacing: 0.4px;
+            padding: 5px 10px;
+            text-align: left;
+        }
+
+        .section-pos td {
+            background-color: #dbeafe;
+            color: #1e3a8a;
+            border-top: 1.5px solid #3b82f6;
+        }
+
+        .section-neg td {
+            background-color: #e0f2fe;
+            color: #0c4a6e;
+            border-top: 1.5px solid #0284c7;
+        }
+
+        /* Kategori Hücresi ve Düzenlenebilir Ad */
+        .cat-cell-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 4px;
+        }
+
+        input.row-name-input {
+            width: 100%;
+            min-width: 0;
+            border: none;
+            background: transparent;
+            font-family: inherit;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--text-main);
+            padding: 2px 3px;
+            border-radius: 2px;
+        }
+
+        input.row-name-input:focus {
+            outline: 1.5px solid var(--primary);
+            background: #eff6ff;
+        }
+
+        /* Sade Excel Tarzı Sayısal Hücreler (Kutu İçinde Kutu Yok) */
+        .cell-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        input[type="number"].fluid-input {
+            width: 100%;
+            padding: 3px 4px;
+            border: none;
+            border-radius: 0;
+            text-align: right;
+            font-size: 12px;
+            font-variant-numeric: tabular-nums;
+            color: var(--text-main);
+            background: transparent;
+        }
+
+        input[type="number"].fluid-input:focus {
+            outline: 1.5px solid var(--primary);
+            outline-offset: -1.5px;
+            background: #eff6ff;
+        }
+
+        .neg-row input.fluid-input {
+            background: transparent;
+        }
+
+        /* Özel Satır Vurguları: Sadece Sağdaki TOPLAM Hücresinde */
+        tr.row-kanama .row-total,
+        tr.row-batin .row-total,
+        tr.row-spanc .row-total {
+            background-color: #fecaca;
+            color: #991b1b;
+            font-weight: 800;
+        }
+
+        tr.row-idrar .row-total {
+            background-color: #fef08a;
+            color: #854d0e;
+            font-weight: 800;
+        }
+
+        /* Otomatik hücreler: Kutu yok, sadece temiz hafif mavi metin */
+        .auto-row input.fluid-input.is-auto-val {
+            background: transparent;
+            color: #0369a1;
+            font-weight: 600;
+        }
+
+        .auto-row input.fluid-input.is-manual-override {
+            background: transparent;
+            color: #b45309;
+            font-weight: 600;
+        }
+
+        .btn-reset-auto {
+            position: absolute;
+            left: 2px;
+            top: 50%;
+            transform: translateY(-50%);
+            border: none;
+            background: rgba(254, 243, 199, 0.9);
+            color: #b45309;
+            font-size: 10px;
+            line-height: 1;
+            padding: 2px 3px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-weight: 700;
+        }
+
+        .btn-reset-auto:hover {
+            background: #fde68a;
+            color: #78350f;
+        }
+
+        input[type="number"]::-webkit-outer-spin-button,
+        input[type="number"]::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        /* Sürükle-Bırak */
+        .drag-handle {
+            cursor: grab;
+            color: #94a3b8;
+            font-size: 13px;
+            user-select: none;
+            display: inline-block;
+            padding: 0 2px;
+        }
+        .drag-handle:hover { color: #475569; }
+        .drag-handle:active { cursor: grabbing; }
+        tr.dragging { opacity: 0.45; background-color: #e2e8f0; }
+        tr.drag-over td { border-top: 2px solid var(--primary) !important; }
+
+        /* Silme Butonları */
+        .btn-delete-row,
+        .btn-delete-col {
+            color: #94a3b8;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 11px;
+            padding: 1px 4px;
+            border-radius: 3px;
+            line-height: 1;
+        }
+
+        .btn-delete-row:hover,
+        .btn-delete-col:hover {
+            color: #dc2626;
+            background: #fee2e2;
+        }
+
+        /* Satır Toplamları ve Özet Satırları */
+        .row-total {
+            font-weight: 700;
+            background-color: #ffffff;
+            text-align: right;
+            padding-right: 6px !important;
+            font-variant-numeric: tabular-nums;
+            color: #1e293b;
+        }
+
+        /* Toplam Giren & Toplam Çıkan: Mavi arka plan */
+        .total-pos-row td,
+        .total-neg-row td {
+            background-color: #dbeafe;
+            color: #1e3a8a;
+            font-weight: 700;
+            border-top: 1.5px solid #60a5fa;
+            border-bottom: 1.5px solid #60a5fa;
+        }
+        .total-pos-row .row-total,
+        .total-neg-row .row-total {
+            background-color: #bfdbfe;
+            color: #1e3a8a;
+            font-weight: 800;
+        }
+
+        /* Masif / Ciddi Kanama Uyarı Rozeti + Hover Tooltip */
+        .bleeding-alert-wrap {
+            display: none;
+            margin-bottom: 10px;
+            justify-content: flex-end;
+        }
+        .bleeding-alert-wrap.visible {
+            display: flex;
+        }
+        .bleeding-badge {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 11px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: help;
+            border: 1px solid transparent;
+        }
+        .bleeding-badge.severity-warn {
+            background: #fef3c7;
+            color: #92400e;
+            border-color: #f59e0b;
+        }
+        .bleeding-badge.severity-massive {
+            background: #fee2e2;
+            color: #991b1b;
+            border-color: #dc2626;
+            box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.15);
+        }
+        .bleeding-tooltip {
+            display: none;
+            position: absolute;
+            top: calc(100% + 6px);
+            right: 0;
+            width: 340px;
+            max-width: 90vw;
+            background: #0f172a;
+            color: #f8fafc;
+            padding: 10px 12px;
+            border-radius: 7px;
+            font-size: 11.5px;
+            font-weight: 400;
+            line-height: 1.45;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
+            z-index: 100;
+            text-align: left;
+        }
+        .bleeding-badge:hover .bleeding-tooltip,
+        .bleeding-badge:focus .bleeding-tooltip {
+            display: block;
+        }
+        .bleeding-tooltip strong {
+            color: #fde047;
+        }
+        .bleeding-tooltip ul {
+            margin: 4px 0 6px 16px;
+            padding: 0;
+        }
+        .bleeding-tooltip li {
+            margin: 2px 0;
+        }
+
+        /* =====================================================================
+           İNTRAVENÖZ SIVILAR MODAL PENCERESİ (.iv-modal-overlay)
+           ===================================================================== */
+        .iv-modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(2px);
+            z-index: 1000;
+            padding: 18px;
+            align-items: center;
+            justify-content: center;
+        }
+        .iv-modal-overlay.open {
+            display: flex;
+        }
+        .iv-modal {
+            background: #ffffff;
+            width: 100%;
+            max-width: 1280px;
+            max-height: 90vh;
+            border-radius: 10px;
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.28);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid #cbd5e1;
+        }
+        .iv-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 12px 16px;
+            background: #f8fafc;
+            border-bottom: 1px solid #cbd5e1;
+        }
+        .iv-modal-title {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 800;
+            color: #0f172a;
+        }
+        .iv-modal-subtitle {
+            font-size: 11px;
+            color: #475569;
+            margin-top: 2px;
+        }
+        .iv-modal-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .iv-search-input {
+            padding: 5px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 12px;
+            width: 210px;
+            background: #fff;
+        }
+        .iv-search-input:focus {
+            outline: 2px solid #93c5fd;
+            border-color: var(--primary);
+        }
+        .iv-modal-close {
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            color: #334155;
+            border-radius: 6px;
+            padding: 5px 10px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .iv-modal-close:hover {
+            background: #fee2e2;
+            color: #b91c1c;
+            border-color: #fca5a5;
+        }
+        .iv-modal-body {
+            padding: 14px 16px 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+        .iv-section-title {
+            margin: 0 0 8px 0;
+            font-size: 13px;
+            font-weight: 800;
+            color: #1e3a8a;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-left: 4px solid #2563eb;
+            padding-left: 8px;
+        }
+        .iv-section-toggle {
+            width: 100%;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-left: 4px solid #2563eb;
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 800;
+            color: #1e3a8a;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            text-align: left;
+            transition: background 0.15s;
+        }
+        .iv-section-toggle:hover {
+            background: #eff6ff;
+        }
+        .iv-toggle-hint {
+            font-size: 11px;
+            font-weight: 700;
+            color: #2563eb;
+        }
+        .iv-collapsible-content {
+            display: none;
+            margin-top: 8px;
+        }
+        .iv-collapsible-content.open {
+            display: block;
+        }
+        .iv-table-wrap {
+            width: 100%;
+            overflow-x: auto;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+        }
+        .iv-ref-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11.5px;
+        }
+        .iv-ref-table th,
+        .iv-ref-table td {
+            border: 1px solid #e2e8f0;
+            padding: 5px 7px;
+            vertical-align: middle;
+        }
+        .iv-ref-table thead th {
+            background: #1e3a8a;
+            color: #ffffff;
+            font-weight: 700;
+            text-align: center;
+            white-space: nowrap;
+            font-size: 11px;
+        }
+        .iv-ref-table thead th:first-child {
+            text-align: left;
+            padding-left: 9px;
+        }
+        .iv-ref-table tbody td {
+            text-align: center;
+            color: #0f172a;
+            font-variant-numeric: tabular-nums;
+        }
+        #iv-electrolyte-table tbody td {
+            white-space: nowrap;
+        }
+        .iv-ref-table tbody td:first-child {
+            text-align: left;
+            font-weight: 700;
+            padding-left: 9px;
+            white-space: nowrap;
+            background: #f8fafc;
+        }
+        .iv-ref-table tbody tr:hover td {
+            background-color: #eff6ff;
+        }
+        .iv-ref-table tr.iv-group-row td {
+            background: #dbeafe !important;
+            color: #1e3a8a !important;
+            font-weight: 800;
+            text-align: left !important;
+            padding: 5px 9px;
+            font-size: 11.5px;
+            letter-spacing: 0.3px;
+        }
+        .iv-ref-table tr.iv-plasma-row td {
+            background: #ecfdf5 !important;
+            color: #065f46 !important;
+            font-weight: 700;
+        }
+        .iv-ref-table.iv-clinical-table tbody td {
+            text-align: left;
+            vertical-align: top;
+            line-height: 1.4;
+        }
+        .iv-ref-table.iv-clinical-table tbody td:nth-child(2) {
+            text-align: center;
+            white-space: nowrap;
+        }
+        .iv-ref-table.iv-clinical-table tbody td:first-child {
+            white-space: normal;
+            min-width: 135px;
+        }
+        .iv-badge {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 999px;
+            font-size: 10px;
+            font-weight: 700;
+            margin-top: 2px;
+        }
+        .iv-badge-iso { background: #dcfce7; color: #166534; }
+        .iv-badge-hypo { background: #fef9c3; color: #854d0e; }
+        .iv-badge-hyper { background: #fee2e2; color: #991b1b; }
+        .iv-badge-other { background: #e2e8f0; color: #334155; }
+        .iv-warn-strong { color: #b91c1c; font-weight: 700; }
+        .iv-comp-list {
+            margin: 0;
+            padding-left: 14px;
+            line-height: 1.4;
+        }
+        .iv-comp-list li {
+            margin: 1px 0;
+        }
+
+        /* İdrar mL/kg/sa Alt Satırı (Varsayılan Gizli, İDRAR'a Tıklayınca Açılır) */
+        .urine-rate-row {
+            display: none;
+        }
+        .urine-rate-row.open {
+            display: table-row;
+        }
+        .urine-rate-row td {
+            background-color: #ffffff;
+            font-size: 11px;
+            color: var(--text-muted);
+            padding: 2px 4px !important;
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+        .idrar-toggle-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            width: 100%;
+            border: none;
+            background: transparent;
+            font-family: inherit;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--text-main);
+            padding: 2px 3px;
+            cursor: pointer;
+            text-align: left;
+            border-radius: 3px;
+        }
+        .idrar-toggle-btn:hover {
+            background: #f1f5f9;
+        }
+        .idrar-chevron {
+            font-size: 10px;
+            color: #64748b;
+            transition: transform 0.15s ease;
+        }
+
+        .urine-rate-row .cat-label-sub {
+            text-align: left;
+            padding-left: 14px !important;
+            font-style: italic;
+            color: #475569;
+        }
+
+        .oliguria-alert {
+            background-color: var(--alert-bg) !important;
+            color: var(--alert-text) !important;
+            font-weight: 700 !important;
+        }
+
+        /* Denge Satırları */
+        .highlight-balance td {
+            background-color: var(--balance-bg);
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .balance-val {
+            text-align: right;
+            padding-right: 8px !important;
+        }
+
+        .bal-pos { color: #047857; }
+        .bal-neg { color: #b91c1c; }
+
+        /* Sonuç Satırı */
+        #result-row td {
+            background-color: #eff6ff;
+            color: #1e3a8a;
+            font-weight: 800;
+            font-size: 14px;
+            padding: 10px 12px !important;
+            border-top: 2px solid #3b82f6;
+            border-bottom: 2px solid #3b82f6;
+        }
+
+        #final-result {
+            text-align: center !important;
+            font-size: 20px !important;
+            font-weight: 900 !important;
+            letter-spacing: 0.5px;
+        }
+
+        #result-row.result-neg td {
+            background-color: #fef2f2;
+            color: #991b1b;
+            border-color: #ef4444;
+        }
+
+        #result-row.result-pos td {
+            background-color: #ecfdf5;
+            color: #065f46;
+            border-color: #10b981;
+        }
+
+        /* Dipnotlar Kutusu */
+        .footnotes-box {
+            width: 0;
+            min-width: 100%;
+            margin-top: 10px;
+            padding: 7px 10px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 11px;
+            line-height: 1.45;
+            color: #475569;
+        }
+
+        .footnotes-box p {
+            margin: 2px 0;
+        }
+
+        .footnotes-box strong {
+            color: #1e293b;
+        }
+
+        /* ==========================================================================
+           YAZDIRMA MOTORU (PRINT ENGINE) - EKRAN VE BASKI STİLLERİ
+           ========================================================================== */
+
+        /* Baskı üst bilgisi ekranda gizlidir */
+        .print-header {
+            display: none;
+        }
+
+        @page {
+            size: A4 landscape;
+            margin: 8mm;
+        }
+
+        @media print {
+            *,
+            *::before,
+            *::after {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                box-sizing: border-box !important;
+            }
+
+            html,
+            body {
+                width: 100% !important;
+                height: auto !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+                color: #000000 !important;
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif !important;
+                font-size: var(--print-font-size, 9pt) !important;
+                line-height: 1.25 !important;
+                overflow: visible !important;
+            }
+
+            /* Etkileşimli araçları ve baskı dışı elemanları gizle */
+            .top-toolbar,
+            .calc-drawer,
+            .iv-modal-overlay,
+            .clinical-bar,
+            .action-cell,
+            .drag-handle,
+            .btn-delete-row,
+            .btn-delete-col,
+            .btn-reset-auto,
+            .no-print {
+                display: none !important;
+            }
+
+            /* Ana kağıt kapsayıcısını tam A4 yatay genişliğine yay */
+            .sheet-container {
+                width: 100% !important;
+                max-width: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: none !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                background: #ffffff !important;
+            }
+
+            /* Dinamik sütun ölçekleme sınıfları */
+            body.print-scale-normal,
+            .sheet-container.print-scale-normal {
+                --print-font-size: 9.5pt;
+                --print-header-font-size: 9pt;
+                --print-cell-pad-y: 3.5px;
+                --print-cell-pad-x: 5px;
+                --print-label-min-w: 145px;
+                --print-col-min-w: 44px;
+                --print-footnote-size: 8pt;
+            }
+
+            body.print-scale-compact,
+            .sheet-container.print-scale-compact {
+                --print-font-size: 8.3pt;
+                --print-header-font-size: 8.5pt;
+                --print-cell-pad-y: 2.5px;
+                --print-cell-pad-x: 3.5px;
+                --print-label-min-w: 125px;
+                --print-col-min-w: 34px;
+                --print-footnote-size: 7.5pt;
+            }
+
+            body.print-scale-ultra,
+            .sheet-container.print-scale-ultra {
+                --print-font-size: 7.2pt;
+                --print-header-font-size: 8pt;
+                --print-cell-pad-y: 1.5px;
+                --print-cell-pad-x: 2.5px;
+                --print-label-min-w: 105px;
+                --print-col-min-w: 26px;
+                --print-footnote-size: 7pt;
+            }
+
+            /* Baskı Üst Bilgisi (.print-header) */
+            .print-header {
+                display: flex !important;
+                flex-direction: column !important;
+                gap: 4px !important;
+                width: 100% !important;
+                margin: 0 0 6px 0 !important;
+                padding: 0 0 5px 0 !important;
+                border-bottom: 1.5pt solid #000000 !important;
+                break-inside: avoid !important;
+                page-break-inside: avoid !important;
+            }
+
+            .print-header-title-row {
+                display: flex !important;
+                align-items: baseline !important;
+                justify-content: space-between !important;
+                gap: 12px !important;
+            }
+
+            .print-title {
+                margin: 0 !important;
+                font-size: 12pt !important;
+                font-weight: 800 !important;
+                letter-spacing: 0.4px !important;
+                color: #000000 !important;
+            }
+
+            .print-meta-timestamp {
+                font-size: var(--print-header-font-size, 8.5pt) !important;
+                color: #222222 !important;
+                white-space: nowrap !important;
+            }
+
+            .print-header-grid {
+                display: grid !important;
+                grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+                gap: 6px !important;
+                padding: 3px 6px !important;
+                background-color: #f4f4f4 !important;
+                border: 0.75pt solid #555555 !important;
+            }
+
+            .print-meta-item {
+                display: flex !important;
+                align-items: baseline !important;
+                gap: 4px !important;
+                font-size: var(--print-header-font-size, 8.5pt) !important;
+                white-space: nowrap !important;
+                overflow: hidden !important;
+            }
+
+            .print-label {
+                font-weight: 600 !important;
+                color: #333333 !important;
+            }
+
+            .print-value {
+                font-weight: 700 !important;
+                color: #000000 !important;
+            }
+
+            /* Ana Tablo (#main-table) */
+            .table-scroll {
+                overflow: visible !important;
+                width: 100% !important;
+            }
+
+            #main-table {
+                width: 100% !important;
+                min-width: 0 !important;
+                border-collapse: collapse !important;
+                border-spacing: 0 !important;
+                table-layout: auto !important;
+                font-size: var(--print-font-size, 9pt) !important;
+                color: #000000 !important;
+                background: #ffffff !important;
+            }
+
+            #main-table thead {
+                display: table-header-group !important;
+            }
+
+            #main-table tfoot {
+                display: table-footer-group !important;
+            }
+
+            #main-table tr {
+                break-inside: avoid !important;
+                page-break-inside: avoid !important;
+            }
+
+            #main-table th,
+            #main-table td {
+                border: 0.75pt solid #222222 !important;
+                padding: var(--print-cell-pad-y, 3px) var(--print-cell-pad-x, 4px) !important;
+                vertical-align: middle !important;
+                color: #000000 !important;
+                background-clip: padding-box !important;
+            }
+
+            #main-table thead th {
+                background-color: #efefef !important;
+                font-weight: 700 !important;
+                text-align: center !important;
+                white-space: nowrap !important;
+                min-width: var(--print-col-min-w, 38px) !important;
+                width: auto !important;
+                border-bottom: 1.25pt solid #000000 !important;
+            }
+
+            #main-table .cat-col,
+            #main-table .cat-cell {
+                min-width: var(--print-label-min-w, 130px) !important;
+                width: auto !important;
+                text-align: left !important;
+            }
+
+            #main-table .time-col,
+            #main-table .total-col {
+                width: auto !important;
+            }
+
+            /* Çift çerçeve sorununu tamamen yok et */
+            #main-table input.row-name-input,
+            #main-table input.fluid-input,
+            #main-table input[type="text"],
+            #main-table input[type="number"] {
+                border: none !important;
+                outline: none !important;
+                box-shadow: none !important;
+                background: transparent !important;
+                border-radius: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                min-width: 0 !important;
+                height: auto !important;
+                font-family: inherit !important;
+                font-size: inherit !important;
+                font-weight: inherit !important;
+                line-height: inherit !important;
+                color: #000000 !important;
+                appearance: none !important;
+                -webkit-appearance: none !important;
+                -moz-appearance: textfield !important;
+            }
+
+            #main-table input.row-name-input {
+                text-align: left !important;
+                font-weight: 600 !important;
+            }
+
+            #main-table input.fluid-input {
+                text-align: right !important;
+                font-variant-numeric: tabular-nums !important;
+            }
+
+            #main-table input::placeholder {
+                color: transparent !important;
+                opacity: 0 !important;
+            }
+
+            /* Boşluk satırını baskıda da temiz ve çerçevesiz tut */
+            #main-table tr.spacer-row td {
+                border: none !important;
+                background: transparent !important;
+                height: 8px !important;
+                padding: 0 !important;
+            }
+
+            .time-range-sub {
+                font-size: 7.5pt !important;
+                color: #222222 !important;
+                font-weight: 500 !important;
+            }
+
+            /* Özel satır renklerini baskıda siyah-beyaza indirge */
+            #main-table tr.row-kanama td,
+            #main-table tr.row-batin td,
+            #main-table tr.row-spanc td,
+            #main-table tr.row-idrar td {
+                background-color: #ffffff !important;
+                color: #000000 !important;
+            }
+
+            /* Bölüm başlıkları: GİRENLER (+) / ÇIKANLAR (-) */
+            #main-table tr.section-header td {
+                background-color: #e8e8e8 !important;
+                color: #000000 !important;
+                font-weight: 700 !important;
+                text-align: left !important;
+                border-top: 1.25pt solid #000000 !important;
+                border-bottom: 1pt solid #000000 !important;
+                break-after: avoid !important;
+                page-break-after: avoid !important;
+            }
+
+            /* Toplam Giren / Toplam Çıkan satırları */
+            #main-table .total-pos-row td,
+            #main-table .total-neg-row td {
+                background-color: #f7f7f7 !important;
+                font-weight: 700 !important;
+                color: #000000 !important;
+                border-top: 1.25pt solid #000000 !important;
+                border-bottom: 1.25pt solid #000000 !important;
+            }
+
+            /* Saatlik ve Kümülatif Denge satırları */
+            #main-table #row-saatlik-denge td,
+            #main-table #row-toplam-denge td {
+                background-color: #f0f0f0 !important;
+                font-weight: 700 !important;
+                color: #000000 !important;
+            }
+
+            .bal-pos, .bal-neg {
+                color: #000000 !important;
+            }
+
+            /* İdrar mL/kg/sa satırı ve Oligüri uyarısı */
+            #main-table .urine-rate-row {
+                display: none !important;
+            }
+            #main-table .urine-rate-row.open {
+                display: table-row !important;
+            }
+            #main-table .urine-rate-row td {
+                font-size: calc(var(--print-font-size, 9pt) - 0.5pt) !important;
+                padding-top: 2px !important;
+                padding-bottom: 2px !important;
+                background-color: #ffffff !important;
+                color: #000000 !important;
+            }
+
+            #main-table .oliguria-alert {
+                font-weight: 800 !important;
+                text-decoration: underline !important;
+                background-color: #dcdcdc !important;
+                color: #000000 !important;
+                border: 1.25pt solid #000000 !important;
+            }
+
+            #main-table td.oliguria-alert::after {
+                content: " (!)" !important;
+                font-weight: 800 !important;
+            }
+
+            /* Sonuç / En Son Toplam Denge Kutusu */
+            #main-table #result-row td {
+                background-color: #eaeaea !important;
+                color: #000000 !important;
+                font-weight: 800 !important;
+                font-size: calc(var(--print-font-size, 9pt) + 1pt) !important;
+                border-top: 2pt solid #000000 !important;
+                border-bottom: 2pt solid #000000 !important;
+            }
+
+            #main-table #final-result {
+                text-align: center !important;
+                font-size: calc(var(--print-font-size, 9pt) + 3.5pt) !important;
+                font-weight: 900 !important;
+            }
+
+            #main-table #result-row td:first-of-type {
+                border-left: 1.5pt solid #000000 !important;
+            }
+
+            #main-table #result-row td:last-of-type {
+                border-right: 1.5pt solid #000000 !important;
+            }
+
+            /* Dipnotlar kutusu */
+            .footnotes-box {
+                width: 100% !important;
+                margin-top: 6px !important;
+                padding: 4px 6px !important;
+                border: 0.75pt solid #666666 !important;
+                border-radius: 0 !important;
+                background-color: #fafafa !important;
+                font-size: var(--print-footnote-size, 7.5pt) !important;
+                line-height: 1.28 !important;
+                color: #111111 !important;
+                break-inside: avoid !important;
+                page-break-inside: avoid !important;
+            }
+
+            .footnotes-box p {
+                margin: 1px 0 !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- FORM DIŞI ÜST ARAÇ ÇUBUĞU -->
+<div class="top-toolbar no-print">
+    <div class="toolbar-group">
+        <button type="button" class="btn btn-hour" onclick="addHourColumn()">+ Saat Ekle</button>
+        <button type="button" class="btn btn-pos" onclick="addNewRow('pos')">+ Giren Ekle</button>
+        <button type="button" class="btn btn-neg" onclick="addNewRow('neg')">+ Çıkan Ekle</button>
+        <div class="toolbar-divider"></div>
+        <button type="button" id="btn-toggle-calc" class="btn btn-calc" onclick="toggleCalcDrawer()">💉 EBV / ABL / EBL</button>
+        <button type="button" id="btn-iv-fluids" class="btn btn-calc" onclick="openIVModal()">💧 İntravenöz Sıvılar</button>
+    </div>
+    <div class="toolbar-group">
+        <button type="button" id="btn-install-pwa" class="btn btn-install" onclick="installPWA()">📲 Yükle</button>
+        <button type="button" id="btn-export-png" class="btn btn-png" onclick="exportOrSharePNG()" title="PNG oluştur (Mobilde WhatsApp/Paylaş açar)">📸 PNG / Paylaş</button>
+        <button type="button" class="btn btn-neutral" onclick="exportCSV()" title="Excel uyumlu CSV olarak indir">📥 CSV</button>
+        <div class="toolbar-divider"></div>
+        <button type="button" class="btn btn-print" onclick="prepareAndPrint()">🖨️ Yazdır</button>
+        <button type="button" class="btn btn-clear" onclick="clearAll()">🗑️ Temizle</button>
+    </div>
+</div>
+
+<!-- AÇILIR KAPANIR KLİNİK HESAPLAYICI PANELİ -->
+<div id="calc-drawer" class="calc-drawer no-print">
+    <!-- EBV, ABL & Tahmini Kan Kaybı (EBL - Gross) -->
+    <div class="calc-card">
+        <div class="calc-card-header">
+            <h3 class="calc-card-title">💉 EBV, ABL &amp; Tahmini Kan Kaybı (EBL)</h3>
+            <span id="abl-weight-badge" class="info-pill">Kilo: -</span>
+        </div>
+        <div class="calc-grid">
+            <div class="calc-field" style="grid-column: span 2;">
+                <label>Hasta Grubu / EBV Katsayısı</label>
+                <select id="calc-ebv-factor" onchange="calculateAll()">
+                    <option value="70" selected>Erişkin Ortalama (70 mL/kg)</option>
+                    <option value="75">Erişkin Erkek / Çocuk (75 mL/kg)</option>
+                    <option value="65">Erişkin Kadın (65 mL/kg)</option>
+                    <option value="80">İnfant (80 mL/kg)</option>
+                    <option value="85">Term Yenidoğan (85 mL/kg)</option>
+                    <option value="95">Prematüre Yenidoğan (95 mL/kg)</option>
+                </select>
+            </div>
+            <div class="calc-field">
+                <label>Başlangıç Hb veya Hct</label>
+                <input type="number" id="calc-hct-start" min="0" step="0.1" placeholder="Örn: 13.0 veya 39" oninput="updateABLCalc()">
+            </div>
+            <div class="calc-field">
+                <label>Güncel (Yeni) Hb veya Hct (EBL için)</label>
+                <input type="number" id="calc-hct-current" min="0" step="0.1" placeholder="Örn: 10.2 veya 31" oninput="updateABLCalc()">
+            </div>
+            <div class="calc-field" style="grid-column: span 2;">
+                <label>Hedef (Minimum) Hb veya Hct (ABL Limiti için — Opsiyonel)</label>
+                <input type="number" id="calc-hct-target" min="0" step="0.1" placeholder="Örn: 8.5 veya 26" oninput="updateABLCalc()">
+            </div>
+        </div>
+        <div class="calc-result-bar">
+            <span>EBV: <strong id="res-ebv">-</strong></span>
+            <span>Tahmini Kan Kaybı (EBL): <strong id="res-ebl">-</strong></span>
+            <span>ABL (Limit): <strong id="res-abl">-</strong></span>
+            <span>Tablo Kan Kaybı: <strong id="res-blood-loss">0 mL</strong></span>
+        </div>
+        <div id="res-ebl-detail" class="calc-note"></div>
+        <div id="res-abl-status" class="calc-note">EBV, EBL (Gross) ve ABL hesabı için hasta kilosu ile Hb veya Hct değerlerini aynı birimden girin.</div>
+    </div>
+</div>
+
+<!-- İNTRAVENÖZ SIVILAR REFERANS MODAL PENCERESİ -->
+<div id="iv-fluids-modal" class="iv-modal-overlay no-print" onclick="if(event.target===this) closeIVModal()">
+    <div class="iv-modal" role="dialog" aria-modal="true" aria-labelledby="iv-modal-title">
+        <div class="iv-modal-header">
+            <div>
+                <h3 id="iv-modal-title" class="iv-modal-title">💧 İntravenöz (IV) Sıvılar Karşılaştırma &amp; Klinik Rehber</h3>
+                <div class="iv-modal-subtitle">Normal Plazma Osmolaritesi: 275–295 mOsm/L | Elektrolit birimleri: mmol/L</div>
+            </div>
+            <div class="iv-modal-controls">
+                <div class="quick-pills" id="iv-filter-pills">
+                    <button type="button" class="pill-btn active" data-cat="all" onclick="setIVFilter('all')">Tümü</button>
+                    <button type="button" class="pill-btn" data-cat="kristaloid" onclick="setIVFilter('kristaloid')">Kristaloid</button>
+                    <button type="button" class="pill-btn" data-cat="kolloid" onclick="setIVFilter('kolloid')">Kolloid</button>
+                    <button type="button" class="pill-btn" data-cat="kan" onclick="setIVFilter('kan')">Kan Ürünleri</button>
+                </div>
+                <input type="text" id="iv-search-input" class="iv-search-input" placeholder="Sıvı, iyon veya kullanım ara..." oninput="renderIVTables()">
+                <button type="button" class="iv-modal-close" onclick="closeIVModal()" title="Kapat (ESC)">✕ Kapat</button>
+            </div>
+        </div>
+        <div class="iv-modal-body">
+            <div>
+                <h4 class="iv-section-title">1. Elektrolit &amp; Osmolarite İçerik Tablosu (mmol/L)</h4>
+                <div class="iv-table-wrap">
+                    <table class="iv-ref-table" id="iv-electrolyte-table">
+                        <thead>
+                            <tr>
+                                <th>Sıvı</th>
+                                <th>pH</th>
+                                <th>Osmolarite<br>(mOsm/L)</th>
+                                <th>Na⁺</th>
+                                <th>Cl⁻</th>
+                                <th>K⁺</th>
+                                <th>Ca²⁺</th>
+                                <th>Mg²⁺</th>
+                                <th>Fosfat<br>(HPO₄²⁻)</th>
+                                <th>Laktat</th>
+                                <th>Asetat</th>
+                                <th>Glukonat</th>
+                                <th>Glukoz</th>
+                                <th>Ek / Tampon / Kolloid</th>
+                            </tr>
+                        </thead>
+                        <tbody id="iv-electrolyte-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div>
+                <button type="button" class="iv-section-toggle" onclick="toggleIVClinicalSection()">
+                    <span>2. Kristaloid, Kolloid ve Kan Ürünleri — Klinik Kullanım &amp; Önemli Uyarılar</span>
+                    <span class="iv-toggle-hint" id="iv-clinical-toggle-hint">▸ Göster</span>
+                </button>
+                <div class="iv-collapsible-content" id="iv-clinical-collapsible">
+                    <div class="iv-table-wrap">
+                        <table class="iv-ref-table iv-clinical-table" id="iv-clinical-table">
+                            <thead>
+                                <tr>
+                                    <th>Sıvı Adı</th>
+                                    <th>Osmolarite<br>mOsm/L (Sınıf)</th>
+                                    <th>Temel Bileşenler (mmol/L)</th>
+                                    <th>Başlıca Klinik Kullanım Alanları</th>
+                                    <th>Önemli Notlar / Uyarılar</th>
+                                </tr>
+                            </thead>
+                            <tbody id="iv-clinical-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ANA FORM KAĞIDI -->
+<div class="sheet-container">
+    <h2 class="sheet-title no-print">Anestezi Sıvı Takip Çizelgesi</h2>
+
+    <!-- YAZDIRMA ÜST BİLGİSİ (Ekranda Gizli, Baskıda Görünür) -->
+    <header class="print-header" aria-hidden="true">
+        <div class="print-header-title-row">
+            <h1 class="print-title">ANESTEZİ SIVI TAKİP ÇİZELGESİ</h1>
+            <div class="print-meta-timestamp">
+                <span class="print-label">Yazdırma / Kayıt:</span>
+                <span id="print-timestamp" class="print-value">—</span>
+            </div>
+        </div>
+        <div class="print-header-grid" style="grid-template-columns: repeat(5, minmax(0, 1fr));">
+            <div class="print-meta-item">
+                <span class="print-label">Başlangıç:</span>
+                <span id="print-start-time" class="print-value">—</span>
+            </div>
+            <div class="print-meta-item">
+                <span class="print-label">Hasta Kilosu:</span>
+                <span id="print-kilo" class="print-value">—</span>
+            </div>
+            <div class="print-meta-item">
+                <span class="print-label">Açlık Süresi:</span>
+                <span id="print-aclik" class="print-value">—</span>
+            </div>
+            <div class="print-meta-item">
+                <span class="print-label">Cerrahi Sınıf:</span>
+                <span id="print-sinif" class="print-value">—</span>
+            </div>
+            <div class="print-meta-item">
+                <span class="print-label">Bazal İhtiyaç (4-2-1):</span>
+                <span id="print-bazal" class="print-value">—</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- KLİNİK PARAMETRELER ÇUBUĞU (Baskıda Gizlenir, Yerine .print-header Çıkar) -->
+    <div class="clinical-bar no-print">
+        <div class="param-group">
+            <label for="baslangic-saati">Başlangıç Saati (24s):</label>
+            <input type="text" id="baslangic-saati" class="param-input" style="width:72px;"
+                   placeholder="08:00" maxlength="5" inputmode="numeric"
+                   oninput="onStartTimeInput(this)" onblur="normalizeStartTimeInput(this)">
+        </div>
+
+        <div class="param-group">
+            <label for="hasta-kilo">Hasta Kilosu (kg):</label>
+            <input type="number" id="hasta-kilo" class="param-input" min="0" step="0.5" placeholder="kg" oninput="onClinicalParamChange()">
+            <span id="bazal-pill" class="info-pill">Bazal (4-2-1): —</span>
+        </div>
+
+        <div class="param-group">
+            <label for="aclik-suresi">Açlık (saat):</label>
+            <input type="number" id="aclik-suresi" class="param-input" min="0" max="48" step="1" value="8" oninput="onClinicalParamChange()">
+            <span id="aclik-pill" class="info-pill">Açlık Defisiti: —</span>
+        </div>
+
+        <div class="param-group">
+            <label for="cerrahi-sinif">Cerrahi Sınıf (mL/kg/sa):</label>
+            <input type="number" id="cerrahi-sinif" class="param-input" min="0" max="20" step="0.5" placeholder="0" oninput="onClinicalParamChange()">
+            <div class="quick-pills" id="sinif-pills">
+                <button type="button" class="pill-btn" data-val="2" onclick="setCerrahiSinif(2)">Minimal (2)</button>
+                <button type="button" class="pill-btn" data-val="4" onclick="setCerrahiSinif(4)">Orta (4)</button>
+                <button type="button" class="pill-btn" data-val="6" onclick="setCerrahiSinif(6)">Majör (6)</button>
+                <button type="button" class="pill-btn" data-val="8" onclick="setCerrahiSinif(8)">Çok Majör (8-10)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MASİF / CİDDİ KANAMA UYARI ROZETİ (Hover ile kriter detayı) -->
+    <div id="bleeding-alert-wrap" class="bleeding-alert-wrap no-print">
+        <div id="bleeding-badge" class="bleeding-badge" tabindex="0">
+            <span id="bleeding-badge-text"></span>
+            <div id="bleeding-tooltip" class="bleeding-tooltip"></div>
+        </div>
+    </div>
+
+    <!-- ANA TABLO -->
+    <div class="table-scroll">
+        <table id="main-table">
+            <thead id="table-head"></thead>
+            <tbody id="table-body"></tbody>
+        </table>
+    </div>
+
+    <!-- DİPNOTLAR -->
+    <div class="footnotes-box">
+        <p><strong>¹ Bazal Gereksinim (Holliday-Segar 4-2-1 Kuralı):</strong> İlk 10 kg için 4 mL/kg/sa, 10–20 kg arası için 2 mL/kg/sa, &gt;20 kg için 1 mL/kg/sa.</p>
+        <p><strong>² Açlık Defisiti:</strong> Bazal hız × Açlık süresi; 1. saatte %50, 2. saatte %25 ve 3. saatte %25 olarak dağıtılır.</p>
+        <p><strong>³ Cerrahi Evaporasyon (3. Boşluk / Evaporasyon):</strong> Minimal 2, Orta 4, Majör 6, Çok Majör 8–10 mL/kg/sa (2. saatten itibaren otomatik eklenir).</p>
+        <p><strong>⁴ Batın Kompresi:</strong> Tam ıslak büyük batın kompresi ≈ 50–100 mL (tartım farkı: 1 g ≈ 1 mL). <strong>⁵ Spanç:</strong> Tam ıslak küçük spanç ≈ 10–15 mL.</p>
+        <p><strong>⁶ İdrar Hızı (mL/kg/sa):</strong> Erişkinlerde normal hedef <strong>0.5 – 1.0 mL/kg/sa</strong> (&lt;0.5 mL/kg/sa oligüri; <em>KDIGO Akut Böbrek Hasarı Kriterleri &amp; Miller's Anesthesia</em>). Pediatrik hastalarda (≤20 kg) normal hedef <strong>≥1.0 mL/kg/sa</strong> (yenidoğan/infant 1–2 mL/kg/sa; &lt;1.0 mL/kg/sa oligüri).</p>
+    </div>
+</div>
+
+<script>
+    const STORAGE_KEY = 'gelişmişAnesteziFormu';
+
+    function roundVal(num) {
+        if (!Number.isFinite(num)) return 0;
+        return Math.round(num * 10) / 10;
+    }
+
+    /**
+     * Tam 4-2-1 (Holliday-Segar) Bazal Sıvı Gereksinimi (mL/sa)
+     * 0–10 kg: 4 mL/kg/sa
+     * 10–20 kg: 40 + 2 * (kg - 10)
+     * >20 kg: 60 + 1 * (kg - 20)
+     */
+    function calculateBasalRate(kilo) {
+        const w = parseFloat(kilo);
+        if (!Number.isFinite(w) || w <= 0) return 0;
+        if (w <= 10) return roundVal(w * 4);
+        if (w <= 20) return roundVal(40 + (w - 10) * 2);
+        return roundVal(60 + (w - 20) * 1);
+    }
+
+    function getInitialState() {
+        return {
+            startTime: "",
+            kilo: "",
+            aclikSuresi: 8,
+            sinif: "",
+            hours: 5,
+            showUrineRate: false,
+            rowsPos: [
+                { key: "izotonik", name: "İZOTONİK", isAuto: false, isDefault: true, values: {} },
+                { key: "izolen", name: "İZOLEN", isAuto: false, isDefault: true, values: {} },
+                { key: "voluven", name: "VOLUVEN", isAuto: false, isDefault: true, values: {} },
+                { key: "albumin", name: "ALBÜMİN", isAuto: false, isDefault: true, values: {} },
+                { key: "es", name: "ES", isAuto: false, isDefault: true, values: {} },
+                { key: "trombosit", name: "TROMBOSİT", isAuto: false, isDefault: true, values: {} },
+                { key: "tdp", name: "TDP", isAuto: false, isDefault: true, values: {} }
+            ],
+            rowsNeg: [
+                { key: "bazal", name: "BAZAL GEREKSİNİM¹", isAuto: true, isDefault: true, values: {}, manualOverrides: {} },
+                { key: "aclik", name: "AÇLIK²", isAuto: true, isDefault: true, values: {}, manualOverrides: {} },
+                { key: "cerrahi", name: "CERRAHİ EVAPORASYON³", isAuto: true, isDefault: true, values: {}, manualOverrides: {} },
+                { key: "idrar", name: "İDRAR", isAuto: false, isDefault: true, values: {} },
+                { key: "kanama", name: "KANAMA ASPİRATÖR", isAuto: false, isDefault: true, values: {} },
+                { key: "batin", name: "KANAMA BATIN⁴", isAuto: false, isDefault: true, values: {} },
+                { key: "spanc", name: "KANAMA SPANÇ⁵", isAuto: false, isDefault: true, values: {} },
+                { key: "asit", name: "ASİT", isAuto: false, isDefault: true, values: {} },
+                { key: "diger", name: "DİĞER", isAuto: false, isDefault: true, values: {} }
+            ]
+        };
+    }
+
+    /**
+     * Eski sürümden kalan localStorage verisini güvenle yeni şemaya geçirir.
+     */
+    function migrateState(saved) {
+        const base = getInitialState();
+        if (!saved || typeof saved !== 'object') return base;
+
+        const nameToKeyPos = {
+            "İZOTONİK": "izotonik",
+            "İZOLEN": "izolen",
+            "VOLUVEN": "voluven",
+            "KRİSTALLOİD": "kristaloid",
+            "KOLLOİD": "kolloid",
+            "ALBÜMİN": "albumin",
+            "ES": "es",
+            "TROMBOSİT": "trombosit",
+            "TDP": "tdp",
+            "DİĞER KAN ÜRÜNLERİ": "diger_kan"
+        };
+        const nameToKeyNeg = {
+            "BAZAL GEREKSİNİM¹": "bazal",
+            "AÇLIK ²": "aclik",
+            "AÇLIK²": "aclik",
+            "CERRAHİ TİPİNE GÖRE SIVI İHTİYACI³": "cerrahi",
+            "CERRAHİ EVAPORASYON³": "cerrahi",
+            "İDRAR": "idrar",
+            "KANAMA": "kanama",
+            "KANAMA ASPİRATÖR": "kanama",
+            "ASİT": "asit",
+            "BATIN⁴": "batin",
+            "KANAMA BATIN⁴": "batin",
+            "SPANÇ⁵": "spanc",
+            "KANAMA SPANÇ⁵": "spanc",
+            "DİĞER": "diger"
+        };
+
+        const hours = Number(saved.hours) >= 1 ? Number(saved.hours) : base.hours;
+        const aclikSuresi = saved.aclikSuresi !== undefined && saved.aclikSuresi !== "" ? saved.aclikSuresi : 8;
+
+        let rowsPos = Array.isArray(saved.rowsPos) && saved.rowsPos.length > 0
+            ? saved.rowsPos.map(r => {
+                const key = r.key || nameToKeyPos[r.name] || null;
+                return {
+                    key,
+                    name: r.name || "YENİ GİREN",
+                    isAuto: Boolean(r.isAuto),
+                    isDefault: r.isDefault !== undefined ? Boolean(r.isDefault) : Boolean(key),
+                    values: r.values && typeof r.values === 'object' ? r.values : {}
+                };
+            })
+            : base.rowsPos;
+
+        // Eski şemadan (KRİSTALLOİD/KOLLOİD/DİĞER KAN ÜRÜNLERİ) yeni varsayılan satırlara otomatik geçiş
+        const hasLegacyPos = rowsPos.some(r => r.key === 'kristaloid' || r.key === 'kolloid' || r.key === 'diger_kan');
+        if (hasLegacyPos) {
+            const hasValues = (r) => r && r.values && Object.values(r.values).some(v => v !== '' && v !== null && v !== undefined);
+            const nextPos = [];
+            rowsPos.forEach(r => {
+                if (r.key === 'kristaloid') {
+                    nextPos.push({ key: "izotonik", name: "İZOTONİK", isAuto: false, isDefault: true, values: hasValues(r) ? r.values : {} });
+                    nextPos.push({ key: "izolen", name: "İZOLEN", isAuto: false, isDefault: true, values: {} });
+                } else if (r.key === 'kolloid') {
+                    nextPos.push({ key: "voluven", name: "VOLUVEN", isAuto: false, isDefault: true, values: hasValues(r) ? r.values : {} });
+                } else if (r.key === 'diger_kan') {
+                    // Kaldırıldı
+                } else if (r.key === 'tdp') {
+                    if (!nextPos.some(x => x.key === 'trombosit')) {
+                        nextPos.push({ key: "trombosit", name: "TROMBOSİT", isAuto: false, isDefault: true, values: {} });
+                    }
+                    nextPos.push(r);
+                } else {
+                    nextPos.push(r);
+                }
+            });
+            rowsPos = nextPos;
+        }
+
+        const negRenameMap = {
+            "CERRAHİ TİPİNE GÖRE SIVI İHTİYACI³": "CERRAHİ EVAPORASYON³",
+            "KANAMA": "KANAMA ASPİRATÖR",
+            "BATIN⁴": "KANAMA BATIN⁴",
+            "SPANÇ⁵": "KANAMA SPANÇ⁵"
+        };
+
+        const rowsNeg = Array.isArray(saved.rowsNeg) && saved.rowsNeg.length > 0
+            ? saved.rowsNeg.map(r => {
+                const key = r.key || nameToKeyNeg[r.name] || null;
+                const isAuto = r.isAuto || key === 'bazal' || key === 'aclik' || key === 'cerrahi';
+                const migratedName = negRenameMap[r.name] || (r.name || "YENİ ÇIKAN");
+                return {
+                    key,
+                    name: migratedName,
+                    isAuto,
+                    isDefault: r.isDefault !== undefined ? Boolean(r.isDefault) : Boolean(key),
+                    values: r.values && typeof r.values === 'object' ? r.values : {},
+                    manualOverrides: r.manualOverrides && typeof r.manualOverrides === 'object' ? r.manualOverrides : {}
+                };
+            })
+            : base.rowsNeg;
+
+        // Eski düzende ASİT kanama ile batın arasındaysa DİĞER'in hemen üstüne taşı
+        const asitIdx = rowsNeg.findIndex(r => r.key === 'asit');
+        const batinIdx = rowsNeg.findIndex(r => r.key === 'batin');
+        const digerIdx = rowsNeg.findIndex(r => r.key === 'diger');
+        if (asitIdx !== -1 && batinIdx !== -1 && asitIdx < batinIdx && digerIdx !== -1) {
+            const [asitRow] = rowsNeg.splice(asitIdx, 1);
+            const newDigerIdx = rowsNeg.findIndex(r => r.key === 'diger');
+            rowsNeg.splice(newDigerIdx, 0, asitRow);
+        }
+
+        return {
+            startTime: saved.startTime ?? "",
+            kilo: saved.kilo ?? "",
+            aclikSuresi,
+            sinif: saved.sinif ?? "",
+            hours,
+            showUrineRate: Boolean(saved.showUrineRate),
+            rowsPos,
+            rowsNeg
+        };
+    }
+
+    let appState = getInitialState();
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+            try {
+                appState = migrateState(JSON.parse(saved));
+            } catch (e) {
+                appState = getInitialState();
+            }
+        }
+
+        document.getElementById('baslangic-saati').value = appState.startTime || "";
+        document.getElementById('hasta-kilo').value = appState.kilo;
+        document.getElementById('aclik-suresi').value = appState.aclikSuresi;
+        document.getElementById('cerrahi-sinif').value = appState.sinif;
+
+        renderTable();
+        calculateAll();
+    });
+
+    function parseValid24hTime(raw) {
+        if (!raw) return null;
+        const s = String(raw).trim().replace('.', ':');
+        const m = s.match(/^(\d{1,2}):(\d{2})$/);
+        if (!m) return null;
+        const hh = parseInt(m[1], 10);
+        const mm = parseInt(m[2], 10);
+        if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+        return { hh, mm, formatted: `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}` };
+    }
+
+    function formatHourRange(startTime, hourIndex) {
+        const parsed = parseValid24hTime(startTime);
+        if (!parsed) return '';
+        const startTotal = (parsed.hh * 60 + parsed.mm + (hourIndex - 1) * 60) % (24 * 60);
+        const endTotal = (startTotal + 60) % (24 * 60);
+        const fmt = (mins) => `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
+        return `${fmt(startTotal)}-${fmt(endTotal)}`;
+    }
+
+    function onStartTimeInput(input) {
+        let val = input.value.replace('.', ':').replace(/[^\d:]/g, '');
+        if (/^\d{4}$/.test(val)) {
+            val = `${val.slice(0, 2)}:${val.slice(2)}`;
+            input.value = val;
+        } else if (val !== input.value) {
+            input.value = val;
+        }
+        const parsed = parseValid24hTime(val);
+        appState.startTime = parsed ? parsed.formatted : '';
+        updateHourHeaderRanges();
+        saveState();
+    }
+
+    function normalizeStartTimeInput(input) {
+        const val = input.value.trim();
+        if (!val) {
+            appState.startTime = '';
+            updateHourHeaderRanges();
+            saveState();
+            return;
+        }
+        if (/^\d{1,2}$/.test(val)) {
+            const hh = parseInt(val, 10);
+            if (hh >= 0 && hh <= 23) {
+                input.value = `${String(hh).padStart(2, '0')}:00`;
+            }
+        }
+        const parsed = parseValid24hTime(input.value);
+        if (parsed) {
+            input.value = parsed.formatted;
+            appState.startTime = parsed.formatted;
+        } else {
+            input.value = appState.startTime || '';
+        }
+        updateHourHeaderRanges();
+        saveState();
+    }
+
+    function updateHourHeaderRanges() {
+        for (let i = 1; i <= appState.hours; i++) {
+            const el = document.getElementById(`time-range-${i}`);
+            if (el) el.textContent = formatHourRange(appState.startTime, i);
+        }
+    }
+
+    function onClinicalParamChange() {
+        appState.kilo = document.getElementById('hasta-kilo').value;
+        appState.aclikSuresi = document.getElementById('aclik-suresi').value;
+        appState.sinif = document.getElementById('cerrahi-sinif').value;
+        calculateAll();
+    }
+
+    function setCerrahiSinif(val) {
+        document.getElementById('cerrahi-sinif').value = val;
+        onClinicalParamChange();
+    }
+
+    function updateSinifPills(sinifVal) {
+        const num = parseFloat(sinifVal);
+        const pills = document.querySelectorAll('#sinif-pills .pill-btn');
+        pills.forEach(btn => {
+            const v = parseFloat(btn.getAttribute('data-val'));
+            const isActive = v === 8 ? (num >= 8 && num <= 10) : (num === v);
+            btn.classList.toggle('active', isActive);
+        });
+    }
+
+    function renderTable() {
+        const thead = document.getElementById('table-head');
+        let headHtml = `<tr>
+            <th class="action-cell"></th>
+            <th class="cat-col">KATEGORİ</th>`;
+
+        for (let i = 1; i <= appState.hours; i++) {
+            const rangeStr = formatHourRange(appState.startTime, i);
+            headHtml += `<th class="time-col">
+                ${i}. SAAT<button type="button" class="btn-delete-col" onclick="deleteHourColumn(${i})" title="Bu saati sil">✕</button>
+                <span class="time-range-sub" id="time-range-${i}">${rangeStr}</span>
+            </th>`;
+        }
+        headHtml += `<th class="total-col">TOPLAM</th></tr>`;
+        thead.innerHTML = headHtml;
+
+        const tbody = document.getElementById('table-body');
+        let bodyHtml = '';
+        const colSpan = appState.hours + 3;
+
+        // GİRENLER (+)
+        bodyHtml += `<tr class="section-header section-pos"><td colspan="${colSpan}">GİRENLER (+)</td></tr>`;
+        appState.rowsPos.forEach((row, index) => {
+            bodyHtml += createRowHtml(row, 'pos', index);
+        });
+
+        // TOPLAM GİREN SATIRI
+        bodyHtml += `<tr class="total-pos-row" id="row-total-pos">
+            <td class="action-cell"></td>
+            <td class="cat-cell">TOPLAM GİREN (+)</td>`;
+        for (let i = 1; i <= appState.hours; i++) {
+            bodyHtml += `<td class="balance-val" id="total-pos-${i}"></td>`;
+        }
+        bodyHtml += `<td class="row-total" id="total-pos-grand">0</td></tr>`;
+
+        // GİRENLER VE ÇIKANLAR ARASI BOŞLUK
+        bodyHtml += `<tr class="spacer-row"><td colspan="${colSpan}"></td></tr>`;
+
+        // ÇIKANLAR (-)
+        bodyHtml += `<tr class="section-header section-neg"><td colspan="${colSpan}">ÇIKANLAR (-)</td></tr>`;
+        appState.rowsNeg.forEach((row, index) => {
+            bodyHtml += createRowHtml(row, 'neg', index);
+            // İdrar satırının hemen altına mL/kg/sa takip satırı ekle (tıklanınca açılır)
+            if (row.key === 'idrar') {
+                const openClass = appState.showUrineRate ? 'open' : '';
+                bodyHtml += `<tr class="urine-rate-row ${openClass}" id="row-idrar-rate">
+                    <td class="action-cell"></td>
+                    <td class="cat-cell cat-label-sub">↳ İdrar Hızı (mL/kg/sa)⁶</td>`;
+                for (let i = 1; i <= appState.hours; i++) {
+                    bodyHtml += `<td id="idrar-rate-${i}"></td>`;
+                }
+                bodyHtml += `<td id="idrar-rate-avg" style="font-weight:700;"></td></tr>`;
+            }
+        });
+
+        // TOPLAM ÇIKAN SATIRI
+        bodyHtml += `<tr class="total-neg-row" id="row-total-neg">
+            <td class="action-cell"></td>
+            <td class="cat-cell">TOPLAM ÇIKAN (-)</td>`;
+        for (let i = 1; i <= appState.hours; i++) {
+            bodyHtml += `<td class="balance-val" id="total-neg-${i}"></td>`;
+        }
+        bodyHtml += `<td class="row-total" id="total-neg-grand">0</td></tr>`;
+
+        // ARADA BOŞLUK
+        bodyHtml += `<tr class="spacer-row"><td colspan="${colSpan}"></td></tr>`;
+
+        // SAATLİK & TOPLAM DENGE (TOPLAM sütunu boş bırakılır)
+        bodyHtml += `<tr class="highlight-balance" id="row-saatlik-denge">
+            <td class="action-cell"></td>
+            <td class="cat-cell">SAATLİK DENGE</td>`;
+        for (let i = 1; i <= appState.hours; i++) {
+            bodyHtml += `<td class="balance-val" id="saatlik-denge-${i}"></td>`;
+        }
+        bodyHtml += `<td class="row-total" id="saatlik-denge-total"></td></tr>`;
+
+        bodyHtml += `<tr class="highlight-balance" id="row-toplam-denge">
+            <td class="action-cell"></td>
+            <td class="cat-cell">TOPLAM DENGE (KÜMÜLATİF)</td>`;
+        for (let i = 1; i <= appState.hours; i++) {
+            bodyHtml += `<td class="balance-val" id="toplam-denge-${i}"></td>`;
+        }
+        bodyHtml += `<td class="row-total" id="toplam-denge-total"></td></tr>`;
+
+        // ARADA BOŞLUK
+        bodyHtml += `<tr class="spacer-row"><td colspan="${colSpan}"></td></tr>`;
+
+        // SONUÇ SATIRI
+        bodyHtml += `<tr id="result-row">
+            <td class="action-cell"></td>
+            <td class="cat-cell">SONUÇ (EN SON TOPLAM DENGE)</td>
+            <td colspan="${appState.hours + 1}" id="final-result">0 ML</td>
+        </tr>`;
+
+        tbody.innerHTML = bodyHtml;
+
+        makeRowsDraggable();
+        bindKeyboardNavigation();
+    }
+
+    function escapeAttr(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/"/g, '&quot;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+    }
+
+    function createRowHtml(row, type, index) {
+        const autoClass = row.isAuto ? 'auto-row' : '';
+        const specialClassMap = { kanama: 'row-kanama', batin: 'row-batin', spanc: 'row-spanc', idrar: 'row-idrar' };
+        const specialClass = specialClassMap[row.key] || '';
+        const deleteBtn = `<button type="button" class="btn-delete-row" onclick="deleteRow('${type}', ${index})" title="Satırı Sil">✕</button>`;
+
+        const catContent = row.key === 'idrar'
+            ? `<button type="button" class="idrar-toggle-btn" onclick="toggleUrineRateRow()" title="İdrar hızını (mL/kg/sa) göster / gizle">
+                    <span>${escapeAttr(row.name)}</span>
+                    <span class="idrar-chevron no-print" id="idrar-chevron">${appState.showUrineRate ? '▾' : '▸'}</span>
+               </button>`
+            : `<input type="text" class="row-name-input" value="${escapeAttr(row.name)}"
+                      data-type="${type}" data-row="${index}"
+                      onchange="handleRowNameChange(this)" title="Satır adını düzenlemek için tıklayın">`;
+
+        let html = `<tr class="${type}-row ${autoClass} ${specialClass}" draggable="true" data-type="${type}" data-index="${index}">
+            <td class="action-cell"><span class="drag-handle" title="Sıralamak için sürükle">☰</span></td>
+            <td class="cat-cell">
+                <div class="cat-cell-inner">
+                    ${catContent}
+                    ${deleteBtn}
+                </div>
+            </td>`;
+
+        for (let i = 1; i <= appState.hours; i++) {
+            const val = row.values[i] !== undefined && row.values[i] !== null ? row.values[i] : '';
+            const isManual = row.isAuto && row.manualOverrides && row.manualOverrides[i];
+            const inputStateClass = row.isAuto
+                ? (isManual ? 'is-manual-override' : (val !== '' ? 'is-auto-val' : ''))
+                : '';
+
+            html += `<td>
+                <div class="cell-wrap">
+                    <input type="number" step="any" inputmode="decimal" class="fluid-input ${type}-input ${inputStateClass}"
+                           id="cell-${type}-${index}-${i}"
+                           data-row="${index}" data-type="${type}" data-hour="${i}"
+                           value="${val}" oninput="handleInput(this)">
+                </div>
+            </td>`;
+        }
+
+        html += `<td class="row-total" id="row-total-${type}-${index}">0</td></tr>`;
+        return html;
+    }
+
+    function toggleUrineRateRow() {
+        appState.showUrineRate = !appState.showUrineRate;
+        const rateRow = document.getElementById('row-idrar-rate');
+        const chevron = document.getElementById('idrar-chevron');
+        if (rateRow) rateRow.classList.toggle('open', appState.showUrineRate);
+        if (chevron) chevron.textContent = appState.showUrineRate ? '▾' : '▸';
+        saveState();
+    }
+
+    function handleRowNameChange(input) {
+        const type = input.getAttribute('data-type');
+        const idx = parseInt(input.getAttribute('data-row'), 10);
+        const list = type === 'pos' ? appState.rowsPos : appState.rowsNeg;
+        if (list[idx]) {
+            list[idx].name = input.value.trim() || (type === 'pos' ? 'YENİ GİREN' : 'YENİ ÇIKAN');
+            input.value = list[idx].name;
+            saveState();
+        }
+    }
+
+    function handleInput(input) {
+        const type = input.getAttribute('data-type');
+        const rowIndex = parseInt(input.getAttribute('data-row'), 10);
+        const hour = parseInt(input.getAttribute('data-hour'), 10);
+        const val = input.value;
+
+        const list = type === 'pos' ? appState.rowsPos : appState.rowsNeg;
+        const row = list[rowIndex];
+        if (!row) return;
+
+        row.values[hour] = val;
+
+        // Kullanıcı otomatik bir hücreyi elle değiştirdiyse kilitle (boşaltırsa otomatik hesaba döner)
+        if (row.isAuto) {
+            if (!row.manualOverrides) row.manualOverrides = {};
+            if (val === '') {
+                delete row.manualOverrides[hour];
+                input.classList.remove('is-manual-override');
+            } else {
+                row.manualOverrides[hour] = true;
+                input.classList.remove('is-auto-val');
+                input.classList.add('is-manual-override');
+            }
+        }
+
+        calculateAll();
+    }
+
+    function formatSigned(num) {
+        const v = roundVal(num);
+        if (v > 0) return `+${v}`;
+        return `${v}`;
+    }
+
+    function calculateAll() {
+        const kilo = parseFloat(document.getElementById('hasta-kilo').value) || 0;
+        const aclikRaw = document.getElementById('aclik-suresi').value;
+        const aclikSuresi = aclikRaw === '' ? 0 : (parseFloat(aclikRaw) || 0);
+        const sinif = parseFloat(document.getElementById('cerrahi-sinif').value) || 0;
+
+        // Tam 4-2-1 (Holliday-Segar) Bazal Hız
+        const basalRate = calculateBasalRate(kilo);
+        const totalFasting = roundVal(basalRate * aclikSuresi);
+
+        // Klinik bilgi rozetlerini güncelle
+        document.getElementById('bazal-pill').textContent =
+            kilo > 0 ? `Bazal (4-2-1): ${basalRate} mL/sa` : 'Bazal (4-2-1): —';
+        document.getElementById('aclik-pill').textContent =
+            kilo > 0 && aclikSuresi > 0 ? `Toplam Açlık: ${totalFasting} mL` : 'Açlık Defisiti: —';
+        updateSinifPills(sinif);
+
+        // Otomatik satırların indekslerini key üzerinden güvenli bul
+        const bazalIdx = appState.rowsNeg.findIndex(r => r.key === 'bazal');
+        const aclikIdx = appState.rowsNeg.findIndex(r => r.key === 'aclik');
+        const cerrahiIdx = appState.rowsNeg.findIndex(r => r.key === 'cerrahi');
+        const idrarIdx = appState.rowsNeg.findIndex(r => r.key === 'idrar');
+
+        // Her saat için otomatik hesaplama (o saatte herhangi bir GİREN > 0 girildiyse aktif olur)
+        for (let i = 1; i <= appState.hours; i++) {
+            const hasIntakeInHour = appState.rowsPos.some(r => (parseFloat(r.values[i]) || 0) > 0);
+
+            // 1) BAZAL GEREKSİNİM (4-2-1)
+            if (bazalIdx !== -1) {
+                const row = appState.rowsNeg[bazalIdx];
+                const isManual = row.manualOverrides && row.manualOverrides[i];
+                const inputEl = document.getElementById(`cell-neg-${bazalIdx}-${i}`);
+                if (!isManual) {
+                    if (hasIntakeInHour && basalRate > 0) {
+                        row.values[i] = basalRate;
+                        if (inputEl) {
+                            inputEl.value = basalRate;
+                            inputEl.classList.add('is-auto-val');
+                        }
+                    } else {
+                        row.values[i] = '';
+                        if (inputEl) {
+                            inputEl.value = '';
+                            inputEl.classList.remove('is-auto-val');
+                        }
+                    }
+                }
+            }
+
+            // 2) AÇLIK DEFİSİTİ (1. saat %50, 2. saat %25, 3. saat %25)
+            if (aclikIdx !== -1) {
+                const row = appState.rowsNeg[aclikIdx];
+                const isManual = row.manualOverrides && row.manualOverrides[i];
+                const inputEl = document.getElementById(`cell-neg-${aclikIdx}-${i}`);
+                if (!isManual) {
+                    let aclikVal = 0;
+                    if (i === 1) aclikVal = roundVal(totalFasting * 0.5);
+                    else if (i === 2) aclikVal = roundVal(totalFasting * 0.25);
+                    else if (i === 3) aclikVal = roundVal(totalFasting * 0.25);
+
+                    if (hasIntakeInHour && aclikVal > 0) {
+                        row.values[i] = aclikVal;
+                        if (inputEl) {
+                            inputEl.value = aclikVal;
+                            inputEl.classList.add('is-auto-val');
+                        }
+                    } else {
+                        row.values[i] = '';
+                        if (inputEl) {
+                            inputEl.value = '';
+                            inputEl.classList.remove('is-auto-val');
+                        }
+                    }
+                }
+            }
+
+            // 3) CERRAHİ TİPİNE GÖRE SIVI İHTİYACI (2. saatten itibaren)
+            if (cerrahiIdx !== -1) {
+                const row = appState.rowsNeg[cerrahiIdx];
+                const isManual = row.manualOverrides && row.manualOverrides[i];
+                const inputEl = document.getElementById(`cell-neg-${cerrahiIdx}-${i}`);
+                if (!isManual) {
+                    const cerrahiVal = (i >= 2 && sinif > 0 && kilo > 0) ? roundVal(kilo * sinif) : 0;
+                    if (hasIntakeInHour && cerrahiVal > 0) {
+                        row.values[i] = cerrahiVal;
+                        if (inputEl) {
+                            inputEl.value = cerrahiVal;
+                            inputEl.classList.add('is-auto-val');
+                        }
+                    } else {
+                        row.values[i] = '';
+                        if (inputEl) {
+                            inputEl.value = '';
+                            inputEl.classList.remove('is-auto-val');
+                        }
+                    }
+                }
+            }
+        }
+
+        // Satır toplamları (Giren)
+        let grandPos = 0;
+        appState.rowsPos.forEach((row, index) => {
+            let sum = 0;
+            for (let i = 1; i <= appState.hours; i++) sum += parseFloat(row.values[i]) || 0;
+            sum = roundVal(sum);
+            grandPos += sum;
+            const el = document.getElementById(`row-total-pos-${index}`);
+            if (el) el.textContent = sum;
+        });
+
+        // Satır toplamları (Çıkan)
+        let grandNeg = 0;
+        appState.rowsNeg.forEach((row, index) => {
+            let sum = 0;
+            for (let i = 1; i <= appState.hours; i++) sum += parseFloat(row.values[i]) || 0;
+            sum = roundVal(sum);
+            grandNeg += sum;
+            const el = document.getElementById(`row-total-neg-${index}`);
+            if (el) el.textContent = sum;
+        });
+
+        // Saatlik İdrar Hızı (mL/kg/sa) & Oligüri Uyarısı (Erişkin < 0.5, Pediatrik ≤20 kg < 1.0 mL/kg/sa)
+        if (idrarIdx !== -1) {
+            const idrarRow = appState.rowsNeg[idrarIdx];
+            const oliguriaThreshold = kilo > 0 && kilo <= 20 ? 1.0 : 0.5;
+            let urineHoursCount = 0;
+            let urineTotal = 0;
+            for (let i = 1; i <= appState.hours; i++) {
+                const cell = document.getElementById(`idrar-rate-${i}`);
+                if (!cell) continue;
+                const rawVal = idrarRow.values[i];
+                const uVal = parseFloat(rawVal);
+                cell.classList.remove('oliguria-alert');
+                cell.title = '';
+
+                if (kilo > 0 && rawVal !== '' && rawVal !== undefined && !isNaN(uVal)) {
+                    const rate = uVal / kilo;
+                    urineTotal += uVal;
+                    urineHoursCount++;
+                    cell.textContent = rate.toFixed(2);
+                    if (rate < oliguriaThreshold) {
+                        cell.classList.add('oliguria-alert');
+                        cell.title = `Oligüri uyarısı: ${rate.toFixed(2)} mL/kg/sa (Eşik: < ${oliguriaThreshold.toFixed(1)} mL/kg/sa)`;
+                    }
+                } else {
+                    cell.textContent = '';
+                }
+            }
+            const avgCell = document.getElementById('idrar-rate-avg');
+            if (avgCell) {
+                avgCell.classList.remove('oliguria-alert');
+                if (kilo > 0 && urineHoursCount > 0) {
+                    const avgRate = (urineTotal / urineHoursCount) / kilo;
+                    avgCell.textContent = `${avgRate.toFixed(2)} ort.`;
+                    if (avgRate < oliguriaThreshold) avgCell.classList.add('oliguria-alert');
+                } else {
+                    avgCell.textContent = '';
+                }
+            }
+        }
+
+        // Saatlik ve Kümülatif Denge
+        let genelToplamDenge = 0;
+        let lastFilledTotalDenge = 0;
+        let isAnyColumnFilled = false;
+        let saatlikToplam = 0;
+
+        for (let i = 1; i <= appState.hours; i++) {
+            let giren = 0, cikan = 0, colFilled = false;
+
+            appState.rowsPos.forEach(row => {
+                const raw = row.values[i];
+                const val = parseFloat(raw);
+                if (raw !== '' && raw !== undefined && !isNaN(val)) {
+                    giren += val;
+                    colFilled = true;
+                }
+            });
+            appState.rowsNeg.forEach(row => {
+                const raw = row.values[i];
+                const val = parseFloat(raw);
+                if (raw !== '' && raw !== undefined && !isNaN(val)) {
+                    cikan += val;
+                    colFilled = true;
+                }
+            });
+
+            giren = roundVal(giren);
+            cikan = roundVal(cikan);
+
+            const posEl = document.getElementById(`total-pos-${i}`);
+            const negEl = document.getElementById(`total-neg-${i}`);
+            const sDengeEl = document.getElementById(`saatlik-denge-${i}`);
+            const tDengeEl = document.getElementById(`toplam-denge-${i}`);
+
+            if (colFilled) {
+                const saatlikDenge = roundVal(giren - cikan);
+                genelToplamDenge = roundVal(genelToplamDenge + saatlikDenge);
+                saatlikToplam = roundVal(saatlikToplam + saatlikDenge);
+                lastFilledTotalDenge = genelToplamDenge;
+                isAnyColumnFilled = true;
+
+                if (posEl) posEl.textContent = giren;
+                if (negEl) negEl.textContent = cikan;
+
+                if (sDengeEl) {
+                    sDengeEl.textContent = formatSigned(saatlikDenge);
+                    sDengeEl.className = `balance-val ${saatlikDenge >= 0 ? 'bal-pos' : 'bal-neg'}`;
+                }
+                if (tDengeEl) {
+                    tDengeEl.textContent = formatSigned(genelToplamDenge);
+                    tDengeEl.className = `balance-val ${genelToplamDenge >= 0 ? 'bal-pos' : 'bal-neg'}`;
+                }
+            } else {
+                if (posEl) posEl.textContent = '';
+                if (negEl) negEl.textContent = '';
+                if (sDengeEl) { sDengeEl.textContent = ''; sDengeEl.className = 'balance-val'; }
+                if (tDengeEl) { tDengeEl.textContent = ''; tDengeEl.className = 'balance-val'; }
+            }
+        }
+
+        const posGrandEl = document.getElementById('total-pos-grand');
+        const negGrandEl = document.getElementById('total-neg-grand');
+        if (posGrandEl) posGrandEl.textContent = roundVal(grandPos);
+        if (negGrandEl) negGrandEl.textContent = roundVal(grandNeg);
+
+        const sTotalEl = document.getElementById('saatlik-denge-total');
+        const tTotalEl = document.getElementById('toplam-denge-total');
+        if (sTotalEl) sTotalEl.textContent = '';
+        if (tTotalEl) tTotalEl.textContent = '';
+
+        const finalResEl = document.getElementById('final-result');
+        const resultRow = document.getElementById('result-row');
+        if (finalResEl && resultRow) {
+            resultRow.classList.remove('result-pos', 'result-neg');
+            if (isAnyColumnFilled) {
+                finalResEl.textContent = `${formatSigned(lastFilledTotalDenge)} ML`;
+                resultRow.classList.add(lastFilledTotalDenge >= 0 ? 'result-pos' : 'result-neg');
+            } else {
+                finalResEl.textContent = '0 ML';
+            }
+        }
+
+        updateABLCalc();
+        updateBleedingAlert();
+        saveState();
+    }
+
+    function saveState() {
+        appState.startTime = document.getElementById('baslangic-saati').value;
+        appState.kilo = document.getElementById('hasta-kilo').value;
+        appState.aclikSuresi = document.getElementById('aclik-suresi').value;
+        appState.sinif = document.getElementById('cerrahi-sinif').value;
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        } catch (e) {}
+    }
+
+    /* =========================================================================
+       SATIR VE SÜTUN YÖNETİMİ
+       ========================================================================= */
+    function addHourColumn() {
+        appState.hours++;
+        renderTable();
+        calculateAll();
+    }
+
+    function deleteHourColumn(hourToDelete) {
+        if (appState.hours <= 1) {
+            alert("En az 1 saat sütunu kalmalıdır.");
+            return;
+        }
+        if (!confirm(`${hourToDelete}. saati ve bu saate ait tüm verileri silmek istediğinize emin misiniz?`)) return;
+
+        const shiftRowMap = (obj) => {
+            const next = {};
+            if (!obj) return next;
+            for (let i = 1; i <= appState.hours; i++) {
+                if (i < hourToDelete && obj[i] !== undefined) next[i] = obj[i];
+                else if (i > hourToDelete && obj[i] !== undefined) next[i - 1] = obj[i];
+            }
+            return next;
+        };
+
+        appState.rowsPos.forEach(r => { r.values = shiftRowMap(r.values); });
+        appState.rowsNeg.forEach(r => {
+            r.values = shiftRowMap(r.values);
+            if (r.manualOverrides) r.manualOverrides = shiftRowMap(r.manualOverrides);
+        });
+
+        appState.hours--;
+        renderTable();
+        calculateAll();
+    }
+
+    function addNewRow(type) {
+        const newRow = {
+            key: null,
+            name: type === 'pos' ? "YENİ GİREN" : "YENİ ÇIKAN",
+            isAuto: false,
+            isDefault: false,
+            values: {}
+        };
+        if (type === 'pos') appState.rowsPos.push(newRow);
+        else appState.rowsNeg.push(newRow);
+
+        renderTable();
+        calculateAll();
+
+        // Yeni eklenen satırın ad kutusuna odaklan
+        const idx = (type === 'pos' ? appState.rowsPos.length : appState.rowsNeg.length) - 1;
+        const nameInput = document.querySelector(`input.row-name-input[data-type="${type}"][data-row="${idx}"]`);
+        if (nameInput) {
+            nameInput.focus();
+            nameInput.select();
+        }
+    }
+
+    function deleteRow(type, index) {
+        const list = type === 'pos' ? appState.rowsPos : appState.rowsNeg;
+        if (!list[index]) return;
+        if (confirm(`"${list[index].name}" satırını silmek istediğinize emin misiniz?`)) {
+            list.splice(index, 1);
+            renderTable();
+            calculateAll();
+        }
+    }
+
+    /* =========================================================================
+       EBV / ABL / EBL HESAPLAYICI
+       ========================================================================= */
+    function toggleCalcDrawer() {
+        const drawer = document.getElementById('calc-drawer');
+        const btn = document.getElementById('btn-toggle-calc');
+        const isOpen = drawer.classList.toggle('open');
+        btn.classList.toggle('active', isOpen);
+        if (isOpen) {
+            updateABLCalc();
+        }
+    }
+
+    function getBloodLossBreakdown() {
+        const bloodKeys = ['kanama', 'batin', 'spanc'];
+        const hourly = [];
+        let total = 0;
+        let kanamaTotal = 0;
+        let batinTotal = 0;
+        let spancTotal = 0;
+        let maxHourLoss = 0;
+        let maxHourIdx = 0;
+
+        for (let i = 1; i <= appState.hours; i++) {
+            let hSum = 0;
+            appState.rowsNeg.forEach(row => {
+                if (bloodKeys.includes(row.key)) {
+                    const v = parseFloat(row.values[i]) || 0;
+                    hSum += v;
+                    if (row.key === 'kanama') kanamaTotal += v;
+                    else if (row.key === 'batin') batinTotal += v;
+                    else if (row.key === 'spanc') spancTotal += v;
+                }
+            });
+            hSum = roundVal(hSum);
+            hourly.push(hSum);
+            total += hSum;
+            if (hSum > maxHourLoss) {
+                maxHourLoss = hSum;
+                maxHourIdx = i;
+            }
+        }
+
+        let max3hLoss = 0;
+        for (let i = 0; i < hourly.length; i++) {
+            const sum3 = roundVal((hourly[i] || 0) + (hourly[i + 1] || 0) + (hourly[i + 2] || 0));
+            if (sum3 > max3hLoss) max3hLoss = sum3;
+        }
+
+        let totalES = 0;
+        const esRow = appState.rowsPos.find(r => r.key === 'es');
+        if (esRow) {
+            for (let i = 1; i <= appState.hours; i++) totalES += parseFloat(esRow.values[i]) || 0;
+        }
+
+        return {
+            total: roundVal(total),
+            kanamaTotal: roundVal(kanamaTotal),
+            batinTotal: roundVal(batinTotal),
+            spancTotal: roundVal(spancTotal),
+            maxHourLoss,
+            maxHourIdx,
+            max3hLoss,
+            totalES: roundVal(totalES)
+        };
+    }
+
+    function updateABLCalc() {
+        const kilo = parseFloat(document.getElementById('hasta-kilo').value) || 0;
+        const factor = parseFloat(document.getElementById('calc-ebv-factor').value) || 70;
+        const startVal = parseFloat(document.getElementById('calc-hct-start').value) || 0;
+        const currentVal = parseFloat(document.getElementById('calc-hct-current').value) || 0;
+        const targetVal = parseFloat(document.getElementById('calc-hct-target').value) || 0;
+        const { total: totalLoss, kanamaTotal, batinTotal, spancTotal, totalES } = getBloodLossBreakdown();
+        const breakdownStr = `(Aspiratör: ${kanamaTotal}, Batın: ${batinTotal}, Spanç: ${spancTotal})`;
+
+        const badge = document.getElementById('abl-weight-badge');
+        const ebvEl = document.getElementById('res-ebv');
+        const eblEl = document.getElementById('res-ebl');
+        const ablEl = document.getElementById('res-abl');
+        const lossEl = document.getElementById('res-blood-loss');
+        const eblDetailEl = document.getElementById('res-ebl-detail');
+        const statusEl = document.getElementById('res-abl-status');
+
+        if (badge) badge.textContent = kilo > 0 ? `Kilo: ${kilo} kg` : 'Kilo: -';
+        if (lossEl) lossEl.textContent = `${totalLoss} mL ${breakdownStr}`;
+
+        if (kilo <= 0) {
+            if (ebvEl) ebvEl.textContent = '-';
+            if (eblEl) eblEl.textContent = '-';
+            if (ablEl) ablEl.textContent = '-';
+            if (eblDetailEl) eblDetailEl.textContent = '';
+            if (statusEl) {
+                statusEl.className = 'calc-note';
+                statusEl.textContent = 'EBV, EBL (Gross) ve ABL hesabı için hasta kilosu ile Hb veya Hct değerlerini aynı birimden girin.';
+            }
+            return;
+        }
+
+        const ebv = Math.round(kilo * factor);
+        if (ebvEl) ebvEl.textContent = `${ebv} mL`;
+
+        // 1) Gross & Logaritmik (Bourke-Smith) Tahmini Kan Kaybı (EBL)
+        if (startVal > 0 && currentVal > 0 && startVal > currentVal) {
+            const avgVal = (startVal + currentVal) / 2;
+            const eblGross = Math.round(ebv * ((startVal - currentVal) / avgVal));
+            const eblLog = Math.round(ebv * Math.log(startVal / currentVal));
+            const diffVsTable = Math.round(eblGross - totalLoss);
+            const diffText = totalLoss > 0
+                ? ` | Tablo Toplamı: ${totalLoss} mL ${breakdownStr} (Fark: ${diffVsTable >= 0 ? '+' : ''}${diffVsTable} mL)`
+                : '';
+            if (eblEl) eblEl.textContent = `${eblGross} mL`;
+            if (eblDetailEl) {
+                const esWarn = totalES > 0
+                    ? ` ⚠️ Tabloda ${totalES} mL ES girişi var; transfüzyon nedeniyle formül gerçek kaybı düşük gösterebilir.`
+                    : '';
+                eblDetailEl.textContent = `Gross: ${eblGross} mL | Logaritmik: ${eblLog} mL (~%${Math.round((eblGross / ebv) * 100)} EBV)${diffText}.${esWarn}`;
+            }
+        } else {
+            if (eblEl) eblEl.textContent = '-';
+            if (eblDetailEl) eblDetailEl.textContent = '';
+        }
+
+        // 2) İzin Verilebilir Kan Kaybı (ABL)
+        if (startVal > 0 && targetVal > 0 && startVal > targetVal) {
+            const abl = Math.round(ebv * ((startVal - targetVal) / startVal));
+            if (ablEl) ablEl.textContent = `${abl} mL`;
+            const remaining = Math.round(abl - totalLoss);
+            if (statusEl) {
+                if (remaining < 0) {
+                    statusEl.className = 'calc-note abl-status-danger';
+                    statusEl.textContent = `⚠️ İzin verilebilir kan kaybı ${Math.abs(remaining)} mL aşıldı! Toplam: ${totalLoss} mL ${breakdownStr}`;
+                } else if (remaining < abl * 0.25) {
+                    statusEl.className = 'calc-note abl-status-warn';
+                    statusEl.textContent = `⚡ Kalan ABL limiti: ${remaining} mL (Limitin %${Math.round((totalLoss / abl) * 100)}'i kullanıldı — ${breakdownStr}).`;
+                } else {
+                    statusEl.className = 'calc-note abl-status-ok';
+                    statusEl.textContent = `✓ Kalan ABL limiti: ${remaining} mL — Toplam Kan Kaybı: ${totalLoss} mL ${breakdownStr}.`;
+                }
+            }
+        } else {
+            if (ablEl) ablEl.textContent = '-';
+            if (statusEl) {
+                statusEl.className = 'calc-note';
+                statusEl.textContent = `EBV = ${ebv} mL. EBL için Başlangıç > Güncel, ABL için Başlangıç > Hedef Hb/Hct girin.`;
+            }
+        }
+    }
+
+    /**
+     * Masif / Ciddi Kanama Uyarı Sistemi (ESAIC / ATLS kriterleri)
+     * Hover tooltip üzerinde tetiklenen kesin kriterleri gösterir.
+     */
+    function updateBleedingAlert() {
+        const wrap = document.getElementById('bleeding-alert-wrap');
+        const badge = document.getElementById('bleeding-badge');
+        const textEl = document.getElementById('bleeding-badge-text');
+        const tipEl = document.getElementById('bleeding-tooltip');
+        if (!wrap || !badge || !textEl || !tipEl) return;
+
+        const kilo = parseFloat(document.getElementById('hasta-kilo').value) || 0;
+        const factor = parseFloat(document.getElementById('calc-ebv-factor').value) || 70;
+        const ebv = kilo > 0 ? Math.round(kilo * factor) : 0;
+        const { total, kanamaTotal, batinTotal, spancTotal, maxHourLoss, maxHourIdx, max3hLoss } = getBloodLossBreakdown();
+        const breakdownStr = `(Aspiratör: ${kanamaTotal} mL, Batın: ${batinTotal} mL, Spanç: ${spancTotal} mL)`;
+
+        const massiveReasons = [];
+        const warnReasons = [];
+
+        if (ebv > 0) {
+            const pctTotal = Math.round((total / ebv) * 100);
+            const pct3h = Math.round((max3hLoss / ebv) * 100);
+            const pctHour = Math.round((maxHourLoss / ebv) * 100);
+
+            if (total >= ebv * 0.50) {
+                massiveReasons.push(`Toplam kan kaybı ≥ %50 EBV (${total} mL / ${ebv} mL = %${pctTotal}) — ESAIC/ATLS`);
+            }
+            if (max3hLoss >= ebv * 0.50 && max3hLoss !== total) {
+                massiveReasons.push(`3 saat içinde ≥ %50 EBV kayıp (${max3hLoss} mL = %${pct3h}) — ESAIC/ATLS`);
+            }
+            if (maxHourLoss >= ebv * 0.25) {
+                massiveReasons.push(`${maxHourIdx}. saatte ≥ %25 EBV hızlı kanama (${maxHourLoss} mL = %${pctHour})`);
+            }
+            if (massiveReasons.length === 0 && total >= ebv * 0.25) {
+                warnReasons.push(`Toplam kan kaybı ≥ %25 EBV (${total} mL / ${ebv} mL = %${pctTotal}) — ATLS Sınıf III eşiği`);
+            }
+        }
+
+        if (maxHourLoss >= 1000) {
+            massiveReasons.push(`${maxHourIdx}. saatte ≥ 1000 mL/sa hızlı kanama (${maxHourLoss} mL)`);
+        }
+
+        badge.classList.remove('severity-massive', 'severity-warn');
+
+        if (massiveReasons.length > 0) {
+            wrap.classList.add('visible');
+            badge.classList.add('severity-massive');
+            const pctStr = ebv > 0 ? ` (%${Math.round((total / ebv) * 100)} EBV)` : '';
+            textEl.textContent = `🚨 MASİF KANAMA UYARISI — ${total} mL${pctStr} ⓘ`;
+            tipEl.innerHTML = `
+                <strong>Tetiklenen Masif Kanama Kriterleri:</strong>
+                <ul>${massiveReasons.map(r => `<li>${r}</li>`).join('')}</ul>
+                <div style="margin-bottom:4px;"><strong>Dağılım:</strong> ${total} mL ${breakdownStr}</div>
+                <div><em>Masif Transfüzyon Protokolü (1:1:1 ES:TDP:Trombosit) değerlendiriniz.</em></div>
+            `;
+        } else if (warnReasons.length > 0) {
+            wrap.classList.add('visible');
+            badge.classList.add('severity-warn');
+            const pctStr = ebv > 0 ? ` (%${Math.round((total / ebv) * 100)} EBV)` : '';
+            textEl.textContent = `⚠️ Ciddi Kanama — ${total} mL${pctStr} ⓘ`;
+            tipEl.innerHTML = `
+                <strong>Tetiklenen Kriter:</strong>
+                <ul>${warnReasons.map(r => `<li>${r}</li>`).join('')}</ul>
+                <div style="margin-bottom:4px;"><strong>Dağılım:</strong> ${total} mL ${breakdownStr}</div>
+                <div><em>Masif kanama eşiği: ≥%50 EBV (toplam/3 sa) veya tek saatte ≥%25 EBV / ≥1000 mL.</em></div>
+            `;
+        } else {
+            wrap.classList.remove('visible');
+        }
+    }
+
+    /* =========================================================================
+       EXCEL TARZI KLAVYE GEZİNİMİ & SÜRÜKLE-BIRAK
+       ========================================================================= */
+    function bindKeyboardNavigation() {
+        const inputs = Array.from(document.querySelectorAll('#main-table input.fluid-input'));
+        inputs.forEach(inp => {
+            // Tekerlek ile yanlışlıkla değer değişmesini engelle
+            inp.addEventListener('wheel', (e) => {
+                if (document.activeElement === inp) e.preventDefault();
+            }, { passive: false });
+
+            inp.addEventListener('keydown', (e) => {
+                if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'].includes(e.key)) return;
+
+                const hour = parseInt(inp.getAttribute('data-hour'), 10);
+                const allRows = Array.from(document.querySelectorAll('#main-table tr.pos-row, #main-table tr.neg-row'));
+                const currentTr = inp.closest('tr');
+                const rowPos = allRows.indexOf(currentTr);
+
+                if (e.key === 'ArrowDown' || e.key === 'Enter') {
+                    e.preventDefault();
+                    const nextTr = allRows[rowPos + 1];
+                    if (nextTr) {
+                        const target = nextTr.querySelector(`input.fluid-input[data-hour="${hour}"]`);
+                        if (target) { target.focus(); target.select(); }
+                    }
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    const prevTr = allRows[rowPos - 1];
+                    if (prevTr) {
+                        const target = prevTr.querySelector(`input.fluid-input[data-hour="${hour}"]`);
+                        if (target) { target.focus(); target.select(); }
+                    }
+                } else if (e.key === 'ArrowRight' && (e.ctrlKey || inp.value === '')) {
+                    e.preventDefault();
+                    const target = currentTr.querySelector(`input.fluid-input[data-hour="${hour + 1}"]`);
+                    if (target) { target.focus(); target.select(); }
+                } else if (e.key === 'ArrowLeft' && (e.ctrlKey || inp.value === '')) {
+                    e.preventDefault();
+                    const target = currentTr.querySelector(`input.fluid-input[data-hour="${hour - 1}"]`);
+                    if (target) { target.focus(); target.select(); }
+                }
+            });
+        });
+    }
+
+    function makeRowsDraggable() {
+        const rows = document.querySelectorAll('tr[draggable="true"]');
+        let draggedRow = null;
+
+        rows.forEach(row => {
+            row.addEventListener('dragstart', (e) => {
+                if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+                    e.preventDefault();
+                    return;
+                }
+                draggedRow = row;
+                e.dataTransfer.effectAllowed = 'move';
+                setTimeout(() => row.classList.add('dragging'), 0);
+            });
+
+            row.addEventListener('dragend', () => {
+                row.classList.remove('dragging');
+                document.querySelectorAll('tr').forEach(r => r.classList.remove('drag-over'));
+                draggedRow = null;
+            });
+
+            row.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                if (draggedRow && row !== draggedRow && row.getAttribute('data-type') === draggedRow.getAttribute('data-type')) {
+                    row.classList.add('drag-over');
+                }
+            });
+
+            row.addEventListener('dragleave', () => row.classList.remove('drag-over'));
+
+            row.addEventListener('drop', (e) => {
+                e.preventDefault();
+                row.classList.remove('drag-over');
+                if (!draggedRow) return;
+                const type = row.getAttribute('data-type');
+                const draggedType = draggedRow.getAttribute('data-type');
+
+                if (type === draggedType) {
+                    const fromIndex = parseInt(draggedRow.getAttribute('data-index'), 10);
+                    const toIndex = parseInt(row.getAttribute('data-index'), 10);
+                    if (fromIndex !== toIndex) {
+                        const list = type === 'pos' ? appState.rowsPos : appState.rowsNeg;
+                        const item = list.splice(fromIndex, 1)[0];
+                        list.splice(toIndex, 0, item);
+                        renderTable();
+                        calculateAll();
+                    }
+                }
+            });
+        });
+    }
+
+    /* =========================================================================
+       CSV DIŞA AKTARIM VE TEMİZLEME
+       ========================================================================= */
+    function exportCSV() {
+        const sep = ';';
+        const lines = [];
+        const kilo = document.getElementById('hasta-kilo').value || '-';
+        const aclik = document.getElementById('aclik-suresi').value || '-';
+        const sinif = document.getElementById('cerrahi-sinif').value || '-';
+
+        lines.push(`ANESTEZI SIVI TAKIP CIZELGESI${sep}Kilo: ${kilo} kg${sep}Aclik: ${aclik} saat${sep}Cerrahi Sinif: ${sinif}`);
+        const header = ['KATEGORI'];
+        for (let i = 1; i <= appState.hours; i++) {
+            const r = formatHourRange(appState.startTime, i);
+            header.push(r ? `${i}. SAAT ${r}` : `${i}. SAAT`);
+        }
+        header.push('TOPLAM');
+        lines.push(header.join(sep));
+
+        const addSection = (title, rows) => {
+            lines.push(title);
+            rows.forEach((row) => {
+                let sum = 0;
+                const cols = [`"${String(row.name).replace(/"/g, '""')}"`];
+                for (let i = 1; i <= appState.hours; i++) {
+                    const v = row.values[i] !== undefined ? row.values[i] : '';
+                    sum += parseFloat(v) || 0;
+                    cols.push(v);
+                }
+                cols.push(roundVal(sum));
+                lines.push(cols.join(sep));
+            });
+        };
+
+        addSection('GIRENLER (+)', appState.rowsPos);
+        addSection('CIKANLAR (-)', appState.rowsNeg);
+
+        const sRow = ['SAATLIK DENGE'];
+        const tRow = ['TOPLAM DENGE'];
+        for (let i = 1; i <= appState.hours; i++) {
+            sRow.push(document.getElementById(`saatlik-denge-${i}`)?.textContent || '');
+            tRow.push(document.getElementById(`toplam-denge-${i}`)?.textContent || '');
+        }
+        sRow.push(document.getElementById('saatlik-denge-total')?.textContent || '0');
+        tRow.push(document.getElementById('toplam-denge-total')?.textContent || '0');
+        lines.push(sRow.join(sep));
+        lines.push(tRow.join(sep));
+
+        const bom = '\uFEFF';
+        const blob = new Blob([bom + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        downloadBlob(blob, `anestezi-sivi-takip-${getFileDateStamp()}.csv`);
+    }
+
+    function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function getFileDateStamp() {
+        const d = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
+    }
+
+    function clearAll() {
+        if (confirm("Tüm girilen değerler (başlangıç saati, kilo, cerrahi sınıf ve tablo sayıları) temizlenecek; eklediğiniz/düzenlediğiniz satır yapısı korunacaktır. Onaylıyor musunuz?")) {
+            appState.startTime = "";
+            appState.kilo = "";
+            appState.aclikSuresi = 8;
+            appState.sinif = "";
+
+            appState.rowsPos.forEach(r => { r.values = {}; });
+            appState.rowsNeg.forEach(r => {
+                r.values = {};
+                if (r.manualOverrides) r.manualOverrides = {};
+            });
+
+            document.getElementById('baslangic-saati').value = "";
+            document.getElementById('hasta-kilo').value = "";
+            document.getElementById('aclik-suresi').value = appState.aclikSuresi;
+            document.getElementById('cerrahi-sinif').value = "";
+
+            const hStart = document.getElementById('calc-hct-start');
+            const hCurr = document.getElementById('calc-hct-current');
+            const hTarg = document.getElementById('calc-hct-target');
+            if (hStart) hStart.value = "";
+            if (hCurr) hCurr.value = "";
+            if (hTarg) hTarg.value = "";
+
+            renderTable();
+            calculateAll();
+        }
+    }
+
+    /* =========================================================================
+       PNG OLUŞTURMA & MOBİLDE PAYLAŞMA (WHATSAPP VB. - WEB SHARE API)
+       ========================================================================= */
+    async function exportOrSharePNG() {
+        const btn = document.getElementById('btn-export-png');
+        const sheet = document.querySelector('.sheet-container');
+        if (!sheet) return;
+
+        if (typeof html2canvas !== 'function') {
+            alert('PNG kütüphanesi henüz yüklenmedi. Lütfen birkaç saniye sonra tekrar deneyin.');
+            return;
+        }
+
+        const origText = btn ? btn.textContent : '';
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = '⏳ Hazırlanıyor...';
+        }
+
+        try {
+            if (document.activeElement && typeof document.activeElement.blur === 'function') {
+                document.activeElement.blur();
+            }
+            if (typeof window.populatePrintHeader === 'function') {
+                window.populatePrintHeader();
+            }
+
+            sheet.classList.add('capturing-png');
+            await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+            const canvas = await html2canvas(sheet, {
+                scale: 2,
+                backgroundColor: '#ffffff',
+                useCORS: true,
+                scrollX: 0,
+                scrollY: -window.scrollY,
+                windowWidth: Math.max(sheet.scrollWidth + 40, 900)
+            });
+
+            sheet.classList.remove('capturing-png');
+
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+            if (!blob) throw new Error('PNG oluşturulamadı.');
+
+            const filename = `sivi-takip-${getFileDateStamp()}.png`;
+            const file = new File([blob], filename, { type: 'image/png' });
+
+            // Mobilde (iOS Safari & Android Chrome) doğrudan yerel Paylaş (WhatsApp vb.) menüsünü aç
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                try {
+                    await navigator.share({
+                        files: [file],
+                        title: 'Anestezi Sıvı Takip Çizelgesi',
+                        text: 'Anestezi sıvı takip özeti'
+                    });
+                    return;
+                } catch (shareErr) {
+                    if (shareErr && shareErr.name === 'AbortError') return;
+                    // Paylaşım desteklenmezse indirmeye düş
+                }
+            }
+
+            // Masaüstü veya paylaşım desteklemeyen tarayıcıda doğrudan PNG indir
+            downloadBlob(blob, filename);
+        } catch (err) {
+            sheet.classList.remove('capturing-png');
+            alert('PNG oluşturulurken bir hata oluştu: ' + (err?.message || err));
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = origText;
+            }
+        }
+    }
+
+    /* =========================================================================
+       PWA KURULUMU & ÇEVRİMDIŞI SERVICE WORKER KAYDI
+       ========================================================================= */
+    let deferredInstallPrompt = null;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        const btn = document.getElementById('btn-install-pwa');
+        if (btn) btn.style.display = 'inline-flex';
+    });
+
+    async function installPWA() {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        const btn = document.getElementById('btn-install-pwa');
+        if (btn) btn.style.display = 'none';
+    }
+
+    window.addEventListener('appinstalled', () => {
+        const btn = document.getElementById('btn-install-pwa');
+        if (btn) btn.style.display = 'none';
+    });
+
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+    }
+
+    window.addEventListener('beforeunload', saveState);
+
+    /* =========================================================================
+       İNTRAVENÖZ SIVILAR REFERANS MODALI (ELEKTROLİT + KLİNİK REHBER)
+       ========================================================================= */
+    const IV_ELECTROLYTE_DATA = [
+        { cat: 'plazma', name: 'Normal Plazma (Referans)', ph: '7.35–7.45', osm: '275–295 mOsm/L', na: '135–145 mmol/L', cl: '98–106 mmol/L', k: '3.5–5.0 mmol/L', ca: '2.1–2.6 mmol/L', mg: '0.7–1.0 mmol/L', phos: '0.8–1.4 mmol/L', lac: '1–2 mmol/L', ace: '—', glucon: '—', gluc: '4.0–5.5 mmol/L', extra: 'HCO₃⁻: 22–26 mmol/L' },
+        // KRISTALLOİDLER (%0.9 İzotonik ve hemen altında İzolen serisi)
+        { cat: 'kristaloid', name: '%0.9 NaCl (İzotonik)', ph: '6.0', osm: '308', na: '154', cl: '154', k: '', ca: '', mg: '', phos: '', lac: '', ace: '', glucon: '', gluc: '', extra: '' },
+        { cat: 'kristaloid', name: 'İzolen-S (Polielektrolit / Plasma-Lyte)', ph: '7.4', osm: '295', na: '140', cl: '98', k: '5', ca: '', mg: '1.5', phos: '', lac: '', ace: '27', glucon: '23', gluc: '', extra: '' },
+        { cat: 'kristaloid', name: 'İzolen-P (Pediatrik)', ph: '5.0', osm: '350', na: '25', cl: '22', k: '20', ca: '', mg: '3', phos: '3', lac: '23', ace: '', glucon: '', gluc: '252', extra: '50 g/L glukoz' },
+        { cat: 'kristaloid', name: 'İzolen-M (İdame)', ph: '5.0', osm: '400', na: '40', cl: '38', k: '35', ca: '', mg: '', phos: '15', lac: '', ace: '20', glucon: '', gluc: '252', extra: '50 g/L glukoz' },
+        { cat: 'kristaloid', name: 'Sterofundin ISO (Dengeli)', ph: '5.1–5.9', osm: '309', na: '145', cl: '127', k: '4', ca: '2.5', mg: '1.0', phos: '', lac: '', ace: '24', glucon: '', gluc: '', extra: 'Malat: 5 mmol/L' },
+        { cat: 'kristaloid', name: '%0.45 NaCl (Yarım Salin)', ph: '4.5–7.0', osm: '154', na: '77', cl: '77', k: '', ca: '', mg: '', phos: '', lac: '', ace: '', glucon: '', gluc: '', extra: '' },
+        { cat: 'kristaloid', name: '%3 NaCl (Hipertonik)', ph: '5.8', osm: '1030', na: '513', cl: '513', k: '', ca: '', mg: '', phos: '', lac: '', ace: '', glucon: '', gluc: '', extra: '' },
+        { cat: 'kristaloid', name: '%20 NaCl', ph: '4.5–7.0', osm: '6844', na: '3422', cl: '3422', k: '', ca: '', mg: '', phos: '', lac: '', ace: '', glucon: '', gluc: '', extra: '' },
+        { cat: 'kristaloid', name: 'Ringer Laktat', ph: '6.5', osm: '280', na: '131', cl: '112', k: '5', ca: '1.8 (3.7 mEq)', mg: '', phos: '', lac: '28', ace: '', glucon: '', gluc: '', extra: '' },
+        { cat: 'kristaloid', name: 'Ringer Solüsyonu (Laktatsız)', ph: '5.0–7.5', osm: '309', na: '147', cl: '156', k: '4', ca: '2.2', mg: '', phos: '', lac: '', ace: '', glucon: '', gluc: '', extra: '' },
+        { cat: 'kristaloid', name: '%5 Dekstroz (D5W)', ph: '3.5–6.5', osm: '278', na: '', cl: '', k: '', ca: '', mg: '', phos: '', lac: '', ace: '', glucon: '', gluc: '252', extra: '50 g/L glukoz' },
+        { cat: 'kristaloid', name: '%10 Dekstroz (D10W)', ph: '3.5–6.5', osm: '555', na: '', cl: '', k: '', ca: '', mg: '', phos: '', lac: '', ace: '', glucon: '', gluc: '505', extra: '100 g/L glukoz' },
+        { cat: 'kristaloid', name: '%5 Dekstroz + %0.45 NaCl', ph: '3.5–6.5', osm: '406', na: '77', cl: '77', k: '', ca: '', mg: '', phos: '', lac: '', ace: '', glucon: '', gluc: '252', extra: '50 g/L glukoz' },
+        { cat: 'kristaloid', name: '%5 Dekstroz + %0.9 NaCl', ph: '3.5–6.5', osm: '560–586', na: '154', cl: '154', k: '', ca: '', mg: '', phos: '', lac: '', ace: '', glucon: '', gluc: '252', extra: '50 g/L glukoz' },
+        { cat: 'kristaloid', name: '%8.4 NaHCO₃ (Sodyum Bikarbonat)', ph: '7.0–8.5', osm: '2000', na: '1000', cl: '', k: '', ca: '', mg: '', phos: '', lac: '', ace: '', glucon: '', gluc: '', extra: 'HCO₃⁻: 1000 mmol/L' },
+        // KOLLOİDLER
+        { cat: 'kolloid', name: 'Albümin %5', ph: '6.4–7.4', osm: '309', na: '148', cl: '128', k: '≤2', ca: '', mg: '', phos: '', lac: '', ace: '', glucon: '', gluc: '', extra: 'Albümin: 50 g/L' },
+        { cat: 'kolloid', name: 'Albümin %20 (Hiperonkotik)', ph: '6.4–7.4', osm: '~260', na: '130–160', cl: '100–130', k: '≤2', ca: '', mg: '', phos: '', lac: '', ace: '', glucon: '', gluc: '', extra: 'Albümin: 200 g/L' },
+        { cat: 'kolloid', name: 'Albümin %25 (Hiperonkotik)', ph: '6.4–7.4', osm: '~260', na: '130–160', cl: '100–130', k: '≤2', ca: '', mg: '', phos: '', lac: '', ace: '', glucon: '', gluc: '', extra: 'Albümin: 250 g/L' },
+        { cat: 'kolloid', name: '%4 Modifiye Jelatin (Gelofusine)', ph: '7.4', osm: '274', na: '154', cl: '126', k: '0.4', ca: '0.4', mg: '', phos: '', lac: '', ace: '', glucon: '', gluc: '', extra: 'Jelatin: 40 g/L' },
+        { cat: 'kolloid', name: 'Voluven (%6 HES 130/0.4)', ph: '4.0–5.5', osm: '308', na: '154', cl: '154', k: '', ca: '', mg: '', phos: '', lac: '', ace: '', glucon: '', gluc: '', extra: 'HES: 60 g/L' },
+        { cat: 'kolloid', name: 'Dekstran 40 (%10) + %0.9 NaCl', ph: '3.5–7.0', osm: '308', na: '154', cl: '154', k: '', ca: '', mg: '', phos: '', lac: '', ace: '', glucon: '', gluc: '', extra: 'Dekstran 40: 100 g/L (40 kDa)' },
+        { cat: 'kolloid', name: 'Dekstran 70 (%6) + %0.9 NaCl', ph: '3.5–7.0', osm: '308', na: '154', cl: '154', k: '', ca: '', mg: '', phos: '', lac: '', ace: '', glucon: '', gluc: '', extra: 'Dekstran 70: 60 g/L (70 kDa)' }
+    ];
+
+    const IV_CLINICAL_DATA = [
+        // KRİSTALLOİDLER
+        { cat: 'kristaloid', name: '%0.9 NaCl (Serum Fizyolojik)', osm: '308', tone: 'İzotonik', toneCls: 'iso', comp: 'Na⁺: 154, Cl⁻: 154', use: 'Hipovolemik şok, kanama, dehidratasyon, metabolik alkaloz, ilaç uygulama için taşıyıcı sıvı.', warn: 'Büyük hacimlerde <strong>hiperkloremik metabolik asidoz</strong> yapabilir.' },
+        { cat: 'kristaloid', name: 'İzolen-S / Isolyte S (Plasma-Lyte)', osm: '~295', tone: 'İzotonik', toneCls: 'iso', comp: 'Na⁺: 140–141, Cl⁻: 98, K⁺: 5, Mg²⁺: 1.5, Asetat: 27, Glukonat: 23', use: 'Ringer Laktat\'a alternatif. Dehidratasyon, diyare ve cerrahi dengeli replasmanda tercih edilir.', warn: 'Laktat yerine asetat içerir. Karaciğer yetmezliği ve diyabetik hastalarda Ringer Laktat\'a göre avantajlı olabilir.' },
+        { cat: 'kristaloid', name: 'Sterofundin ISO (Dengeli)', osm: '309', tone: 'İzotonik', toneCls: 'iso', comp: 'Na⁺: 145, Cl⁻: 127, K⁺: 4, Ca²⁺: 2.5, Mg²⁺: 1.0, Asetat: 24, Malat: 5', use: 'Perioperatif dengeli volüm replasmanı, izotonik dehidratasyon, hafif asidoz eğilimi.', warn: 'Laktat içermez (asetat + malat tamponlu). Ca²⁺ içerdiği için sitratlı kan ürünleriyle <strong>aynı hattan verilmemelidir</strong>.' },
+        { cat: 'kristaloid', name: 'İzolen-P / Isolyte P (Pediatrik)', osm: '~350', tone: 'Hafif Hipertonik', toneCls: 'hyper', comp: 'Na⁺: 25, Cl⁻: 22, K⁺: 20, Mg²⁺: 3, Fosfat: 3, Laktat: 23, Glukoz: 50 g/L', use: 'Pediatrik idame sıvısı, postoperatif destek.', warn: 'Düşük sodyum içerdiği için yenidoğan ve çocuk hastalarda idamede kullanılır; <strong>şokta kullanılmaz</strong>.' },
+        { cat: 'kristaloid', name: 'İzolen-M / Isolyte M (Maintenance)', osm: '400', tone: 'Hipertonik', toneCls: 'hyper', comp: 'Na⁺: 40, Cl⁻: 38, K⁺: 35, Asetat: 20, Fosfat: 15, Glukoz: 50 g/L', use: 'Postop idame, potasyum/fosfat replasmanı.', warn: 'Düşük sodyum, yüksek potasyum içeriği vardır. Günlük bakım için uygundur, <strong>resüsitasyonda kullanılmaz</strong>.' },
+        { cat: 'kristaloid', name: '%0.45 NaCl (Yarım Salin)', osm: '154', tone: 'Hipotonik', toneCls: 'hypo', comp: 'Na⁺: 77, Cl⁻: 77', use: 'Hipernatremi tedavisi, idame sıvı tedavisi.', warn: 'Hücre dışı sıvıdan hücre içine sıvı kaymasına neden olabilir.' },
+        { cat: 'kristaloid', name: '%3 NaCl', osm: '1026–1030', tone: 'Hipertonik', toneCls: 'hyper', comp: 'Na⁺: 513, Cl⁻: 513', use: 'Şiddetli, semptomatik hiponatremi, beyin ödemi.', warn: 'Santral kateterden verilmelidir; <strong>hızlı düzeltme risklidir</strong> (ozmotik demiyelinizasyon).' },
+        { cat: 'kristaloid', name: '%5 Dekstroz (D5W)', osm: '278', tone: 'Torbada İzotonik', toneCls: 'hypo', comp: 'Glukoz: 50 g/L (~252–278 mmol/L)', use: 'Serbest su ihtiyacı (hipernatremi), hipoglisemi tedavisi, idame sıvı tedavisi.', warn: 'Vücutta hızla metabolize olur, net etkisi <strong>fizyolojik olarak hipotonik (saf su)</strong> gibidir. Büyük miktarları hiponatremi yapabilir.' },
+        { cat: 'kristaloid', name: '%10 Dekstroz', osm: '555', tone: 'Hipertonik', toneCls: 'hyper', comp: 'Glukoz: 100 g/L (~555 mmol/L)', use: 'Hipoglisemi tedavisi, TPN başlangıcı, kalori desteği.', warn: 'Periferik ven iritasyonu yapabilir; santral yol tercih edilir.' },
+        { cat: 'kristaloid', name: '%20–30–50 Dekstroz', osm: '1110 / 1665 / 2775', tone: 'Hipertonik', toneCls: 'hyper', comp: 'Glukoz: 200–500 g/L', use: 'Parenteral beslenme, ciddi hipoglisemi tedavisi, yüksek kalorili destek.', warn: 'Sadece santral yoldan uygulanır; damar dışına sızarsa <strong>nekroz yapar</strong>.' },
+        { cat: 'kristaloid', name: '%5 Dekstroz + %0.45 NaCl', osm: '406', tone: 'Hipertonik', toneCls: 'hyper', comp: 'Glukoz: 50 g/L, Na⁺: 77, Cl⁻: 77', use: 'Cerrahi sonrası idame sıvısı, hafif hiponatremi.', warn: 'Uzun süreli kullanımda hiponatremi gelişebilir.' },
+        { cat: 'kristaloid', name: '%5 Dekstroz + %0.9 NaCl', osm: '586', tone: 'Hipertonik', toneCls: 'hyper', comp: 'Glukoz: 50 g/L, Na⁺: 154, Cl⁻: 154', use: 'İzotonik kayıplar + kalori desteği.', warn: 'Hiperglisemisi olanlarda dikkatli kullanılmalıdır.' },
+        { cat: 'kristaloid', name: '%5 Dekstroz + Ringer Laktat', osm: '~525', tone: 'Hipertonik', toneCls: 'hyper', comp: 'Glukoz: 50 g/L, Na⁺: 130, Cl⁻: 109, K⁺: 4, Ca²⁺: 3, Laktat: 28', use: 'Cerrahi sonrası idame, asidoz eğiliminde.', warn: 'Glukoz intoleransı olanlarda dikkatli olunmalıdır.' },
+        { cat: 'kristaloid', name: 'Ringer Laktat', osm: '273–280', tone: 'İzotonik', toneCls: 'iso', comp: 'Na⁺: 130–131, Cl⁻: 109–112, K⁺: 4–5, Ca²⁺: 3–3.7, Laktat: 28', use: 'Yanıklar, cerrahi kayıplar, diyare, volüm açığı ile giden ketoasidoz.', warn: 'Karaciğer yetmezliği ve ağır şokta laktat birikebilir. Hiperglisemik hastalarda dikkatli kullanılmalıdır.' },
+        { cat: 'kristaloid', name: 'Ringer Solüsyonu (Laktatsız)', osm: '309', tone: 'İzotonik', toneCls: 'iso', comp: 'Na⁺: 147, Cl⁻: 156, K⁺: 4, Ca²⁺: 2.2 (Laktat içermez)', use: 'İzotonik sıvı replasmanı, metabolik alkalozda dengeli alternatif.', warn: 'Ringer Laktat ile karıştırılmamalıdır; yüksek Cl⁻ (156) nedeniyle büyük hacimlerde <strong>hiperkloremik asidoz</strong> yapabilir.' },
+        { cat: 'kristaloid', name: '%8.4 Sodyum Bikarbonat (NaHCO₃)', osm: '2000', tone: 'Hipertonik', toneCls: 'hyper', comp: '1 mEq/mL → Na⁺: 1000, HCO₃⁻: 1000 (pH ~8.0)', use: 'Ciddi metabolik asidoz (pH &lt;7.15–7.20), hiperkalemi, TCA / lokal anestezik toksisitesi, idrar alkalinizasyonu.', warn: 'Aşırı hipertonik; ekstravazasyonda doku nekrozu yapar. <strong>CO₂ birikimi (yeterli ventilasyon şart)</strong>, hipokalemi ve hipokalsemi riski. Ca²⁺ ve katekolaminlerle aynı hattan verilmez.' },
+        { cat: 'kristaloid', name: '%20 Mannitol', osm: '1098', tone: 'Hipertonik', toneCls: 'hyper', comp: 'Mannitol: 200 g/L', use: 'Artmış kafa içi veya göz içi basıncı, ilaç zehirlenmeleri, toksikolojik diürez.', warn: 'Güçlü ozmotik diüretiktir; volüm durumu ve böbrek fonksiyonları takip edilmelidir.' },
+        // KOLLOİDLER
+        { cat: 'kolloid', name: 'Dekstran 40 (%10) + NaCl (%0.9)', osm: '308', tone: 'İzotonik', toneCls: 'iso', comp: 'Glukoz polimerleri (40 kDa), Na⁺: 154, Cl⁻: 154', use: 'Plazma volüm genişletici, hipovolemi.', warn: 'Kan grubu/cross-match bozabilir, alerji riski vardır. <span class="iv-warn-strong">Kullanımı sınırlı!</span>' },
+        { cat: 'kolloid', name: 'Dekstran 70 (%6) + NaCl (%0.9)', osm: '308', tone: 'İzotonik', toneCls: 'iso', comp: 'Glukoz polimerleri (70 kDa), Na⁺: 154, Cl⁻: 154', use: 'Plazma volüm genişletici, hipovolemi.', warn: 'Kan grubu/cross-match bozabilir, alerji riski vardır. <span class="iv-warn-strong">Kullanımı sınırlı!</span>' },
+        { cat: 'kolloid', name: 'Voluven (HES)', osm: '310', tone: 'İzotonik', toneCls: 'iso', comp: '%6 Sentetik Nişasta (Hidroksietil Starch)', use: 'Şokta kısa süreli volüm replasmanı.', warn: 'ABY (akut böbrek yetmezliği) ve koagülasyon bozukluğu riski. <span class="iv-warn-strong">Kullanımı sınırlı!</span>' },
+        { cat: 'kolloid', name: 'Gelofusine (%4 Jelatin)', osm: '274', tone: 'İzotonik', toneCls: 'iso', comp: '%4 sıvı jelatin, Na⁺: 154, Cl⁻: 120–126', use: 'Şokta kısa süreli volüm replasmanı.', warn: 'Anafilaksi, dilüsyonel koagülopati riski. <span class="iv-warn-strong">Kullanımı sınırlı!</span>' },
+        { cat: 'kolloid', name: 'Albümin %5', osm: '290–309', tone: 'İzotonik', toneCls: 'iso', comp: 'İnsan serum albümini, Na⁺: 130–160, Cl⁻: 128–160', use: 'Volüm genişletici, sentetik kolloidlere alternatif (250–500 mL şişe).', warn: 'Maliyetlidir; anafilaksi ve volüm yüklenmesi riski vardır.' },
+        { cat: 'kolloid', name: 'Albümin %20', osm: '260 (Hiperonkotik)', tone: 'Hiperonkotik', toneCls: 'hyper', comp: 'İnsan serum albümini, Na⁺: 130–160', use: 'Hipoalbüminemi, siroz, yanık (Türkiye\'de mevcut).', warn: 'Maliyetlidir; anafilaksi ve volüm yüklenmesi riski vardır.' },
+        { cat: 'kolloid', name: 'Albümin %25', osm: '260 (Hiperonkotik)', tone: 'Hiperonkotik', toneCls: 'hyper', comp: 'İnsan serum albümini, Na⁺: 130–160', use: 'Hipoalbüminemi, siroz, yanık.', warn: 'Maliyetlidir; anafilaksi ve volüm yüklenmesi riski vardır.' },
+        // KAN ÜRÜNLERİ
+        { cat: 'kan', name: 'Tam Kan', osm: '~300', tone: 'İzotonik', toneCls: 'iso', comp: 'Eritrosit + Plazma + Trombosit + Lökosit', use: 'Masif kanama, hemorajik şok.', warn: 'Kan grubu ve cross-match zorunlu. Fazla transfüzyonda hipervolemi ve hiperkalemi riski.' },
+        { cat: 'kan', name: 'Eritrosit Süspansiyonu (ES)', osm: '~300', tone: 'İzotonik', toneCls: 'iso', comp: 'Yoğun eritrosit (Htc ~%55–65), minimal plazma, antikoagülan (sitrat)', use: 'Semptomatik anemi, kronik veya akut kan kaybı.', warn: 'Kan grubu ve cross-match zorunlu. Volüm etkisi düşüktür. <strong>Hipokalsemi (sitrat toksisitesi)</strong> unutulmamalıdır.' },
+        { cat: 'kan', name: 'Taze Donmuş Plazma (TDP)', osm: '~300', tone: 'İzotonik', toneCls: 'iso', comp: '<ul class="iv-comp-list"><li><strong>Hacim:</strong> 1 Ü ≈ 200–250 mL</li><li><strong>Faktörler:</strong> Tüm pıhtılaşma faktörleri (~1 IU/mL: F I–XIII, vWF)</li><li><strong>Fibrinojen:</strong> ~400–600 mg/Ü (200–400 mg/dL)</li><li><strong>Proteinler:</strong> Albümin, Globülin, AT-III, Protein C/S, ADAMTS13</li><li><strong>Elektrolit &amp; Koruyucu:</strong> Na⁺ ~150–170, K⁺ ~3.5–4.5, Cl⁻ ~75–85, Sitrat, Glukoz (~300–400 mg/dL)</li><li><em>Eritrosit ve trombosit içermez.</em></li></ul>', use: 'Koagülopati (INR/aPTT uzaması), masif transfüzyon protokolü, karaciğer yetmezliği kanamaları, TTP (ADAMTS13).', warn: 'ABO kan grubu uyumu gerekir. Transfüzyon öncesi ısıtılmalıdır. Sitrat nedeniyle hızlı infüzyonda <strong>hipokalsemi</strong> ve volüm yüklenmesi (TACO/TRALI) riski vardır.' },
+        { cat: 'kan', name: 'Kriyopresipitat', osm: '~300', tone: 'İzotonik', toneCls: 'iso', comp: '<ul class="iv-comp-list"><li><strong>Hacim:</strong> 1 Ü ≈ 10–20 mL (5–10 Ü havuz ≈ 100–150 mL)</li><li><strong>Fibrinojen (F I):</strong> ≥150–250 mg/Ü <em>(10 Ü → +70–100 mg/dL)</em></li><li><strong>Faktör VIII:</strong> ≥80–100 IU/Ü</li><li><strong>Faktör XIII:</strong> ~40–60 IU/Ü</li><li><strong>Diğer:</strong> vWF (von Willebrand faktör) ve Fibronektin</li></ul>', use: 'Hipofibrinojenemi (&lt;150–200 mg/dL; masif kanama, obstetrik kanama, DIC), Faktör XIII eksikliği, konsantre yoksa vWH / üremik kanama.', warn: 'ABO uyumu tercih edilir (cross-match gerekmez). Çözdürüldükten sonra <strong>4–6 saat içinde</strong> oda sıcaklığında verilmelidir. TDP\'ye göre volüm yükü çok düşüktür.' },
+        { cat: 'kan', name: 'Trombosit Süspansiyonu', osm: '~300', tone: 'İzotonik', toneCls: 'iso', comp: 'Trombosit konsantresi', use: 'Trombositopeni ve trombosit fonksiyon bozukluğuna bağlı kanamalar.', warn: 'ABO uyumu tercih edilir.' },
+        { cat: 'kan', name: 'Fibrinojen Konsantresi (Haemocomplettan / Fibryga)', osm: '~300', tone: 'İzotonik', toneCls: 'iso', comp: '<ul class="iv-comp-list"><li><strong>İçerik:</strong> 1 flakon = 1 g saflaştırılmış insan fibrinojeni (50 mL; ≈5 Ü kriyopresipitat)</li><li><strong>Etki:</strong> 2–4 g erişkinde fibrinojeni ~50–100 mg/dL artırır</li><li><em>Sadece Faktör I içerir.</em></li></ul>', use: 'Masif kanama, obstetrik kanama, kardiyak cerrahi veya ROTEM/TEG FIBTEM düşüklüğünde hedefe yönelik fibrinojen replasmanı.', warn: 'Kan grubu/çözdürme gerektirmez, hızlı hazırlanır (köpürtmeden çözülür) ve volüm yükü minimaldir. Tromboemboli riski izlenmelidir.' },
+        { cat: 'kan', name: 'PCC — 4 Faktörlü (Cofact / Octaplex)', osm: '~300', tone: 'İzotonik', toneCls: 'iso', comp: '<ul class="iv-comp-list"><li><strong>Faktörler:</strong> K vitaminine bağımlı F II, VII, IX, X</li><li><strong>Doğal Antikoagülanlar:</strong> Protein C ve Protein S</li><li><strong>Hacim:</strong> 500 IU ≈ 20 mL (çok düşük hacim)</li><li><em>Fibrinojen içermez. Cofact heparinsizdir (HIT\'te güvenli).</em></li></ul>', use: 'Acil varfarin geri çevirme (IV K vitamini ile birlikte), masif kanamada faktör eksikliği, ciddi DOAK kanamaları.', warn: 'Dakikalar içinde INR düzeltir (genelde 25–50 IU/kg); TDP\'ye göre volüm yükü çok düşüktür. <strong>Tromboz riski</strong> ve heparin içeren formlarda HIT öyküsüne dikkat edilmelidir.' }
+    ];
+
+    let ivFilterCat = 'all';
+    let ivClinicalOpen = false;
+
+    function updateIVClinicalToggleUI() {
+        const box = document.getElementById('iv-clinical-collapsible');
+        const hint = document.getElementById('iv-clinical-toggle-hint');
+        if (box) box.classList.toggle('open', ivClinicalOpen);
+        if (hint) hint.textContent = ivClinicalOpen ? '▾ Gizle' : '▸ Göster';
+    }
+
+    function toggleIVClinicalSection() {
+        ivClinicalOpen = !ivClinicalOpen;
+        updateIVClinicalToggleUI();
+    }
+
+    function openIVModal() {
+        const modal = document.getElementById('iv-fluids-modal');
+        if (!modal) return;
+        ivClinicalOpen = false;
+        updateIVClinicalToggleUI();
+        modal.classList.add('open');
+        document.body.style.overflow = 'hidden';
+        renderIVTables();
+    }
+
+    function closeIVModal() {
+        const modal = document.getElementById('iv-fluids-modal');
+        if (!modal) return;
+        modal.classList.remove('open');
+        document.body.style.overflow = '';
+    }
+
+    function setIVFilter(cat) {
+        ivFilterCat = cat;
+        document.querySelectorAll('#iv-filter-pills .pill-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.getAttribute('data-cat') === cat);
+        });
+        if (cat === 'kan' && !ivClinicalOpen) {
+            ivClinicalOpen = true;
+            updateIVClinicalToggleUI();
+        }
+        renderIVTables();
+    }
+
+    function renderIVTables() {
+        const query = (document.getElementById('iv-search-input')?.value || '').trim().toLocaleLowerCase('tr-TR');
+
+        // 1. Elektrolit Tablosu
+        const elecTbody = document.getElementById('iv-electrolyte-tbody');
+        if (elecTbody) {
+            let html = '';
+            const groups = [
+                { key: 'plazma', label: null },
+                { key: 'kristaloid', label: 'KRİSTALLOİDLER' },
+                { key: 'kolloid', label: 'KOLLOİDLER' }
+            ];
+            groups.forEach(g => {
+                if (g.key !== 'plazma' && ivFilterCat !== 'all' && ivFilterCat !== g.key) return;
+                const items = IV_ELECTROLYTE_DATA.filter(item => {
+                    if (item.cat !== g.key) return false;
+                    if (!query) return true;
+                    if (item.cat === 'plazma') return true;
+                    return Object.values(item).join(' ').toLocaleLowerCase('tr-TR').includes(query);
+                });
+                if (items.length === 0) return;
+                if (g.label) {
+                    html += `<tr class="iv-group-row"><td colspan="14">${g.label}</td></tr>`;
+                }
+                items.forEach(r => {
+                    const cls = r.cat === 'plazma' ? 'iv-plasma-row' : '';
+                    html += `<tr class="${cls}">
+                        <td>${r.name}</td>
+                        <td>${r.ph || ''}</td>
+                        <td>${r.osm || ''}</td>
+                        <td>${r.na || ''}</td>
+                        <td>${r.cl || ''}</td>
+                        <td>${r.k || ''}</td>
+                        <td>${r.ca || ''}</td>
+                        <td>${r.mg || ''}</td>
+                        <td>${r.phos || ''}</td>
+                        <td>${r.lac || ''}</td>
+                        <td>${r.ace || ''}</td>
+                        <td>${r.glucon || ''}</td>
+                        <td>${r.gluc || ''}</td>
+                        <td style="text-align:left; white-space:nowrap;">${r.extra || ''}</td>
+                    </tr>`;
+                });
+            });
+            elecTbody.innerHTML = html || `<tr><td colspan="14" style="text-align:center; padding:12px; color:#64748b;">Eşleşen sıvı bulunamadı.</td></tr>`;
+        }
+
+        // 2. Klinik Rehber Tablosu
+        const clinTbody = document.getElementById('iv-clinical-tbody');
+        if (clinTbody) {
+            let html = '';
+            const groups = [
+                { key: 'kristaloid', label: 'KRİSTALLOİDLER' },
+                { key: 'kolloid', label: 'KOLLOİDLER (Albümin ve Sentetik Kolloidler)' },
+                { key: 'kan', label: 'KAN ÜRÜNLERİ' }
+            ];
+            groups.forEach(g => {
+                if (ivFilterCat !== 'all' && ivFilterCat !== g.key) return;
+                const items = IV_CLINICAL_DATA.filter(item => {
+                    if (item.cat !== g.key) return false;
+                    if (!query) return true;
+                    return `${item.name} ${item.osm} ${item.tone} ${item.comp} ${item.use} ${item.warn}`.toLocaleLowerCase('tr-TR').includes(query);
+                });
+                if (items.length === 0) return;
+                html += `<tr class="iv-group-row"><td colspan="5">${g.label}</td></tr>`;
+                items.forEach(r => {
+                    html += `<tr>
+                        <td>${r.name}</td>
+                        <td><div><strong>${r.osm}</strong></div><span class="iv-badge iv-badge-${r.toneCls}">${r.tone}</span></td>
+                        <td>${r.comp}</td>
+                        <td>${r.use}</td>
+                        <td>${r.warn}</td>
+                    </tr>`;
+                });
+            });
+            clinTbody.innerHTML = html || `<tr><td colspan="5" style="text-align:center; padding:12px; color:#64748b;">Eşleşen kayıt bulunamadı.</td></tr>`;
+        }
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeIVModal();
+    });
+
+    /* =========================================================================
+       YAZDIRMA MOTORU (PRINT ENGINE - FLASH ALT AJAN TASARIMI)
+       ========================================================================= */
+    (function initPrintEngine() {
+        const PRINT_SCALE_CLASSES = [
+            'print-scale-normal',
+            'print-scale-compact',
+            'print-scale-ultra'
+        ];
+
+        const PRINT_CSS_VARS = [
+            '--print-hour-count',
+            '--print-font-size',
+            '--print-header-font-size',
+            '--print-cell-pad-y',
+            '--print-cell-pad-x',
+            '--print-label-min-w',
+            '--print-col-min-w',
+            '--print-footnote-size'
+        ];
+
+        function getPrintHourCount() {
+            if (typeof appState !== 'undefined' && appState !== null) {
+                if (typeof appState.hours === 'number' && Number.isFinite(appState.hours)) {
+                    return appState.hours;
+                }
+            }
+            return 5;
+        }
+
+        function resolveClinicalSinifText(state) {
+            const raw = state?.sinif;
+            const num = parseFloat(raw);
+            if (!Number.isFinite(num) || num <= 0) return '—';
+            const labels = { 2: 'Minimal', 4: 'Orta', 6: 'Majör', 8: 'Çok Majör', 9: 'Çok Majör', 10: 'Çok Majör' };
+            return labels[num] ? `${num} mL/kg/sa (${labels[num]})` : `${num} mL/kg/sa`;
+        }
+
+        function populatePrintHeader() {
+            const state = typeof appState !== 'undefined' && appState !== null ? appState : {};
+
+            const rawKilo = state.kilo;
+            const kiloNum = Number(rawKilo);
+            const hasKilo = rawKilo !== '' && rawKilo !== null && rawKilo !== undefined && Number.isFinite(kiloNum) && kiloNum > 0;
+
+            const rawAclik = state.aclikSuresi;
+            const aclikNum = Number(rawAclik);
+            const hasAclik = rawAclik !== '' && rawAclik !== null && rawAclik !== undefined && Number.isFinite(aclikNum) && aclikNum >= 0;
+
+            let bazalText = '—';
+            if (hasKilo && typeof calculateBasalRate === 'function') {
+                const rate = Number(calculateBasalRate(kiloNum));
+                if (Number.isFinite(rate)) {
+                    bazalText = `${Number.isInteger(rate) ? String(rate) : rate.toFixed(1)} mL/sa`;
+                }
+            }
+
+            const now = new Date();
+            const timestampText = now.toLocaleString('tr-TR', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+
+            const elStart = document.getElementById('print-start-time');
+            const elKilo = document.getElementById('print-kilo');
+            const elAclik = document.getElementById('print-aclik');
+            const elSinif = document.getElementById('print-sinif');
+            const elBazal = document.getElementById('print-bazal');
+            const elTimestamp = document.getElementById('print-timestamp');
+
+            if (elStart) elStart.textContent = state.startTime ? state.startTime : '—';
+            if (elKilo) elKilo.textContent = hasKilo ? `${kiloNum} kg` : '—';
+            if (elAclik) elAclik.textContent = hasAclik ? `${aclikNum} saat` : '—';
+            if (elSinif) elSinif.textContent = resolveClinicalSinifText(state);
+            if (elBazal) elBazal.textContent = bazalText;
+            if (elTimestamp) elTimestamp.textContent = timestampText;
+        }
+
+        function applyPrintScaling() {
+            const hours = getPrintHourCount();
+            const body = document.body;
+            const container = document.querySelector('.sheet-container') || body;
+
+            PRINT_SCALE_CLASSES.forEach((cls) => {
+                body.classList.remove(cls);
+                container.classList.remove(cls);
+            });
+
+            let scaleClass = 'print-scale-normal';
+            let vars = {
+                '--print-font-size': '9.5pt',
+                '--print-header-font-size': '9pt',
+                '--print-cell-pad-y': '3.5px',
+                '--print-cell-pad-x': '5px',
+                '--print-label-min-w': '145px',
+                '--print-col-min-w': '44px',
+                '--print-footnote-size': '8pt'
+            };
+
+            if (hours >= 12) {
+                scaleClass = 'print-scale-ultra';
+                vars = {
+                    '--print-font-size': '7.2pt',
+                    '--print-header-font-size': '8pt',
+                    '--print-cell-pad-y': '1.5px',
+                    '--print-cell-pad-x': '2.5px',
+                    '--print-label-min-w': '105px',
+                    '--print-col-min-w': '26px',
+                    '--print-footnote-size': '7pt'
+                };
+            } else if (hours >= 8) {
+                scaleClass = 'print-scale-compact';
+                vars = {
+                    '--print-font-size': '8.3pt',
+                    '--print-header-font-size': '8.5pt',
+                    '--print-cell-pad-y': '2.5px',
+                    '--print-cell-pad-x': '3.5px',
+                    '--print-label-min-w': '125px',
+                    '--print-col-min-w': '34px',
+                    '--print-footnote-size': '7.5pt'
+                };
+            }
+
+            body.classList.add('is-printing', scaleClass);
+            container.classList.add('is-printing', scaleClass);
+            container.style.setProperty('--print-hour-count', String(hours));
+
+            Object.entries(vars).forEach(([prop, value]) => {
+                container.style.setProperty(prop, value);
+            });
+        }
+
+        function cleanupAfterPrint() {
+            const body = document.body;
+            const container = document.querySelector('.sheet-container') || body;
+
+            body.classList.remove('is-printing', ...PRINT_SCALE_CLASSES);
+            container.classList.remove('is-printing', ...PRINT_SCALE_CLASSES);
+
+            PRINT_CSS_VARS.forEach((prop) => {
+                container.style.removeProperty(prop);
+            });
+        }
+
+        function prepareAndPrint() {
+            if (document.activeElement && typeof document.activeElement.blur === 'function') {
+                document.activeElement.blur();
+            }
+            populatePrintHeader();
+            applyPrintScaling();
+            void document.body.offsetHeight;
+            window.print();
+        }
+
+        if (!window.__anesteziPrintEngineBound) {
+            window.addEventListener('beforeprint', () => {
+                populatePrintHeader();
+                applyPrintScaling();
+            });
+            window.addEventListener('afterprint', cleanupAfterPrint);
+
+            if (typeof window.matchMedia === 'function') {
+                const mql = window.matchMedia('print');
+                const handleChange = (e) => {
+                    if (e.matches) {
+                        populatePrintHeader();
+                        applyPrintScaling();
+                    } else {
+                        cleanupAfterPrint();
+                    }
+                };
+                if (typeof mql.addEventListener === 'function') mql.addEventListener('change', handleChange);
+                else if (typeof mql.addListener === 'function') mql.addListener(handleChange);
+            }
+            window.__anesteziPrintEngineBound = true;
+        }
+
+        window.prepareAndPrint = prepareAndPrint;
+        window.populatePrintHeader = populatePrintHeader;
+        window.applyPrintScaling = applyPrintScaling;
+        window.cleanupAfterPrint = cleanupAfterPrint;
+    })();
+</script>
+
+</body>
+</html>

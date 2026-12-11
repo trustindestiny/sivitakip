@@ -1,0 +1,31 @@
+{
+  "name": "Sıvı Takip — Anestezi Sıvı Takip Çizelgesi",
+  "short_name": "Sıvı Takip",
+  "description": "İntraoperatif anestezi sıvı dengesi, 4-2-1 bazal hesaplama, EBV/ABL/EBL ve IV sıvılar rehberi.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f1f5f9",
+  "theme_color": "#0f62fe",
+  "lang": "tr",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
