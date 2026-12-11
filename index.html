@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#0f62fe">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -404,6 +404,9 @@
             #main-table #result-row .cat-cell.result-label { font-size: 11.5px; white-space: nowrap; }
             #main-table #result-row.result-pos .cat-cell { background-color: #ecfdf5; }
             #main-table #result-row.result-neg .cat-cell { background-color: #fef2f2; }
+            /* Odaklanınca otomatik yakınlaşmayı önle + dokunma gecikmesini kaldır */
+            input, textarea, select { touch-action: manipulation; }
+            #main-table td { touch-action: manipulation; }
             #main-table thead th.cat-col { width: 124px !important; min-width: 124px !important; }
             .row-name-input { font-size: 10.5px !important; word-break: normal !important; overflow-wrap: break-word !important; }
             .idrar-toggle-btn { font-size: 10.5px; }
