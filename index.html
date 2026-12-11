@@ -2583,9 +2583,11 @@
         const cerrahiIdx = appState.rowsNeg.findIndex(r => r.key === 'cerrahi');
         const idrarIdx = appState.rowsNeg.findIndex(r => r.key === 'idrar');
 
-        // Her saat için otomatik hesaplama (o saatte herhangi bir GİREN > 0 girildiyse aktif olur)
+        // Her saat için otomatik hesaplama (o saatte herhangi bir GİREN > 0 girildiyse aktif olur; 1. saatte bazal+açlık her zaman)
         for (let i = 1; i <= appState.hours; i++) {
             const hasIntakeInHour = appState.rowsPos.some(r => (parseFloat(r.values[i]) || 0) > 0);
+            // 1. saatte bazal ve açlık, giren beklenmeden kiloya göre hemen yazılır
+            const autoBaseActive = hasIntakeInHour || i === 1;
 
             // 1) BAZAL GEREKSİNİM (4-2-1)
             if (bazalIdx !== -1) {
@@ -2593,7 +2595,7 @@
                 const isManual = row.manualOverrides && row.manualOverrides[i];
                 const inputEl = document.getElementById(`cell-neg-${bazalIdx}-${i}`);
                 if (!isManual) {
-                    if (hasIntakeInHour && basalRate > 0) {
+                    if (autoBaseActive && basalRate > 0) {
                         row.values[i] = basalRate;
                         if (inputEl) {
                             inputEl.value = basalRate;
@@ -2620,7 +2622,7 @@
                     else if (i === 2) aclikVal = roundVal(totalFasting * 0.25);
                     else if (i === 3) aclikVal = roundVal(totalFasting * 0.25);
 
-                    if (hasIntakeInHour && aclikVal > 0) {
+                    if (autoBaseActive && aclikVal > 0) {
                         row.values[i] = aclikVal;
                         if (inputEl) {
                             inputEl.value = aclikVal;
