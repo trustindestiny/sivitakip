@@ -238,6 +238,24 @@
             .top-toolbar .btn-png { font-size: 13.5px; font-weight: 700; }
         }
 
+        /* SONRAKİ KONTROL ŞERİDİ */
+        .next-check {
+            display: flex; align-items: center; gap: 10px;
+            margin: 10px 0; padding: 10px 14px;
+            border-radius: 14px; border: 1px solid #bfdbfe;
+            background: #eff6ff; color: #1e3a8a;
+            transition: background-color .3s, border-color .3s, color .3s;
+        }
+        .next-check[hidden] { display: none !important; }
+        .next-check .nc-ic { width: 26px; height: 26px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .next-check .nc-main { font-size: 15px; font-weight: 800; line-height: 1.25; }
+        .next-check .nc-main b { font-size: 18px; }
+        .next-check .nc-sub { font-size: 12px; font-weight: 600; opacity: .85; margin-top: 2px; line-height: 1.3; }
+        .next-check.nc-soon { background: #fff7ed; border-color: #fdba74; color: #9a3412; }
+        .next-check.nc-late { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+        .next-check.nc-idle { background: #f8fafc; border-color: #e2e8f0; color: #334155; }
+        .sheet-container.capturing-png .next-check { margin: 0 0 10px 0; }
+
         /* PNG YAKALAMA MODU (Temiz, dikey paylaşım görüntüsü — dipnotsuz) */
         .sheet-container.capturing-png {
             width: max-content !important;
@@ -1960,6 +1978,15 @@
         </div>
     </div>
 
+    <!-- SONRAKİ KONTROL ŞERİDİ -->
+    <div id="next-check" class="next-check" hidden>
+        <svg class="nc-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <div class="nc-text">
+            <div class="nc-main" id="nc-main"></div>
+            <div class="nc-sub" id="nc-sub"></div>
+        </div>
+    </div>
+
     <!-- ANA TABLO -->
     <div class="table-scroll">
         <table id="main-table">
@@ -2239,7 +2266,55 @@
             const el = document.getElementById(`time-range-${i}`);
             if (el) el.textContent = formatHourRange(appState.startTime, i);
         }
+        updateNextCheck();
     }
+
+    /* Sonraki kontrol saati: başlangıç saatine ve şu anki saate göre */
+    function hourHasEntry(i) {
+        const has = (r) => !r.isAuto && r.values && String(r.values[i] ?? '').trim() !== '';
+        return appState.rowsPos.some(has) || appState.rowsNeg.some(has);
+    }
+    function updateNextCheck() {
+        const box = document.getElementById('next-check');
+        if (!box) return;
+        const parsed = parseValid24hTime(appState.startTime);
+        if (!parsed) { box.hidden = true; return; }
+        box.hidden = false;
+        const fmt = (m) => { m = ((m % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+        const startMin = parsed.hh * 60 + parsed.mm;
+        const now = new Date();
+        const nowMin = now.getHours() * 60 + now.getMinutes();
+        const elapsed = ((nowMin - startMin) % 1440 + 1440) % 1440;
+        const main = document.getElementById('nc-main');
+        const sub = document.getElementById('nc-sub');
+        box.classList.remove('nc-soon', 'nc-late', 'nc-idle');
+
+        // Başlangıçtan önce (en fazla 6 saat öncesi): henüz başlamadı
+        if (elapsed >= 18 * 60) {
+            box.classList.add('nc-idle');
+            main.innerHTML = `Takip <b>${fmt(startMin)}</b>'de başlıyor`;
+            sub.textContent = `İlk kontrol: ${fmt(startMin + 60)} (1. saat ${formatHourRange(appState.startTime, 1).replace('-', '–')})`;
+            return;
+        }
+        const k = Math.floor(elapsed / 60) + 1;           // şu anki saat dilimi
+        const nextMin = startMin + k * 60;                // bu dilimin sonu = kontrol saati
+        const remaining = k * 60 - elapsed;
+        main.innerHTML = `Sonraki kontrol: <b>${fmt(nextMin)}</b>`;
+        let subText = `Şu an ${k}. saat (${fmt(startMin + (k - 1) * 60)}–${fmt(nextMin)}) · ${remaining} dk kaldı`;
+        if (k > appState.hours) subText += ' · Tabloya saat ekleyin';
+
+        // Biten son saat girilmediyse kırmızı
+        const prev = k - 1;
+        if (prev >= 1 && prev <= appState.hours && !hourHasEntry(prev)) {
+            box.classList.add('nc-late');
+            subText = `${prev}. saat (${fmt(startMin + prev * 60)}) kontrolü girilmedi! · ` + subText;
+        } else if (remaining <= 10) {
+            box.classList.add('nc-soon');
+        }
+        sub.textContent = subText;
+    }
+    setInterval(updateNextCheck, 30000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) updateNextCheck(); });
 
     function onClinicalParamChange() {
         appState.kilo = document.getElementById('hasta-kilo').value;
@@ -2486,6 +2561,7 @@
     }
 
     function calculateAll() {
+        try { updateNextCheck(); } catch (_) {}
         const kilo = parseFloat(document.getElementById('hasta-kilo').value) || 0;
         const aclikRaw = document.getElementById('aclik-suresi').value;
         const aclikSuresi = aclikRaw === '' ? 0 : (parseFloat(aclikRaw) || 0);

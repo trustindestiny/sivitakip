@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sivi-takip-v8';
+const CACHE_NAME = 'sivi-takip-v9';
 const ASSETS = [
   './',
   './index.html',
