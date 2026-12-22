@@ -202,6 +202,28 @@
 
         /* VAKA SEÇİCİ (Gönder / Temizle altında tam satır; araç çubuğunu genişletmez) */
         .case-label { white-space: nowrap; }
+
+        /* EKİP SENKRONİZASYONU */
+        .top-toolbar .btn-team { width: 0; min-width: 100%; height: 34px; font-size: 12px; background: #f8fafc; color: #475569; border-color: #e2e8f0; }
+        .top-toolbar .btn-team span { overflow: hidden; text-overflow: ellipsis; }
+        .top-toolbar .btn-team[data-state="ok"] { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+        .top-toolbar .btn-team[data-state="busy"] { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+        .top-toolbar .btn-team[data-state="offline"] { background: #fff7ed; color: #9a3412; border-color: #fdba74; }
+        .btn-team[hidden], .team-panel [hidden], .team-toast[hidden] { display: none !important; }
+        .team-loading { opacity: .45; }
+        .team-panel { width: min(440px, 100%); padding: 18px; background: #fff; border-radius: 16px; box-shadow: 0 20px 50px rgba(15,23,42,.3); font-size: 14px; line-height: 1.45; color: #0f172a; }
+        .team-panel h3 { margin: 0 0 10px; font-size: 17px; }
+        .team-panel h4 { margin: 16px 0 6px; font-size: 14px; }
+        .team-panel p { margin: 0 0 12px; }
+        .team-panel label { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 12px; }
+        .team-panel button { min-height: 42px; padding: 0 14px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; font: inherit; font-weight: 600; cursor: pointer; }
+        .team-panel .team-wide { display: block; width: 100%; margin-top: 8px; }
+        .team-panel .team-primary { background: #3730a3; border-color: #3730a3; color: #fff; }
+        .team-panel form { display: flex; gap: 8px; }
+        .team-panel form input { flex: 1; min-width: 0; padding: 0 10px; border: 1px solid #94a3b8; border-radius: 10px; font-size: 16px; }
+        .team-panel ul { list-style: none; margin: 8px 0 0; padding: 0; max-height: 30vh; overflow: auto; }
+        .team-panel li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0; overflow-wrap: anywhere; }
+        .team-toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 2000; width: max-content; max-width: calc(100vw - 24px); padding: 12px 16px; border-radius: 12px; background: #0f172a; color: #fff; font-size: 14px; font-weight: 600; }
         .case-switch {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -233,6 +255,7 @@
             .top-toolbar .btn-print { display: none !important; }
             .tb-actions .btn-install { grid-column: 1 / -1; order: 9; }
             .case-switch { grid-column: 1 / -1; gap: 8px; }
+            .top-toolbar .btn-team { grid-column: 1 / -1; height: 38px; }
             .top-toolbar .btn {
                 width: 100%;
                 min-width: 0;
@@ -1805,6 +1828,7 @@
             <button type="button" class="btn btn-case" data-case="2" aria-pressed="false" onclick="switchCase(2)"><span>2. VAKA</span></button>
             <button type="button" class="btn btn-case" data-case="3" aria-pressed="false" onclick="switchCase(3)"><span>3. VAKA</span></button>
         </div>
+        <button type="button" id="btn-team" class="btn btn-team" onclick="TeamSync.openPanel()" hidden><svg class="tb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.5a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 10.6a4 4 0 0 1-.5 7.9z"/></svg><span id="team-status"></span></button>
     </div>
 </div>
 
@@ -1924,6 +1948,35 @@
         </div>
     </div>
 </div>
+
+<!-- EKİP SENKRONİZASYONU PENCERESİ -->
+<div id="team-modal" class="iv-modal-overlay no-print" onclick="if(event.target===this) TeamSync.closePanel()">
+    <div class="team-panel" role="dialog" aria-modal="true" aria-labelledby="team-title">
+        <h3 id="team-title">Ekip senkronizasyonu</h3>
+        <div id="team-out">
+            <p>Giriş yapınca üç vaka ekiple ortak olur. Bu cihazdaki vakalar silinmez ve ekibe kendiliğinden aktarılmaz.</p>
+            <p>Hasta adı, TC kimlik no veya protokol no yazmayın.</p>
+            <label><input type="checkbox" id="team-trusted" checked> <span>Bu cihaz bana ait. Oturum açık kalsın, veriler internet yokken de kullanılabilsin.</span></label>
+            <button type="button" id="team-signin" class="team-wide team-primary" onclick="TeamSync.signIn()">Google ile giriş yap</button>
+        </div>
+        <div id="team-in" hidden>
+            <p>Oturum: <strong id="team-user"></strong></p>
+            <button type="button" id="team-undo" class="team-wide" onclick="TeamSync.undoClear()"></button>
+            <button type="button" id="team-import" class="team-wide" onclick="TeamSync.importLocal()"></button>
+            <div id="team-owner" hidden>
+                <h4>Ekip üyeleri</h4>
+                <form onsubmit="TeamSync.addMember(event)">
+                    <input type="email" id="team-email" placeholder="Google e-postası" aria-label="Eklenecek Google e-postası" autocomplete="off" required>
+                    <button type="submit">Ekle</button>
+                </form>
+                <ul id="team-members"></ul>
+            </div>
+            <button type="button" id="team-signout" class="team-wide" onclick="TeamSync.signOutClick()">Çıkış yap</button>
+        </div>
+        <button type="button" class="team-wide" onclick="TeamSync.closePanel()">Kapat</button>
+    </div>
+</div>
+<div id="team-toast" class="team-toast no-print" role="status" hidden></div>
 
 <!-- ANA FORM KAĞIDI -->
 <div class="sheet-container">
@@ -2226,12 +2279,22 @@
             document.activeElement.blur();
         }
         saveState();
+        if (TeamSync.on) TeamSync.flush();
         loadCase(n);
     }
 
     function loadCase(n) {
         activeCase = n;
         try { localStorage.setItem(ACTIVE_CASE_KEY, String(n)); } catch (e) {}
+
+        document.querySelectorAll('.btn-case').forEach(btn => {
+            const isActive = Number(btn.dataset.case) === n;
+            btn.classList.toggle('active', isActive);
+            btn.setAttribute('aria-pressed', String(isActive));
+        });
+        document.querySelectorAll('.case-label').forEach(el => { el.textContent = `${n}. VAKA`; });
+
+        if (TeamSync.on) { TeamSync.openCase(); return; }
 
         appState = getInitialState();
         const saved = localStorage.getItem(caseStorageKey(n));
@@ -2243,24 +2306,23 @@
             }
         }
 
-        document.getElementById('baslangic-saati').value = appState.startTime || "";
-        document.getElementById('hasta-kilo').value = appState.kilo;
-        document.getElementById('aclik-suresi').value = appState.aclikSuresi;
-        document.getElementById('cerrahi-sinif').value = appState.sinif;
-        document.getElementById('calc-ebv-factor').value = appState.calc.factor;
-        document.getElementById('calc-hct-start').value = appState.calc.start;
-        document.getElementById('calc-hct-current').value = appState.calc.current;
-        document.getElementById('calc-hct-target').value = appState.calc.target;
-
-        document.querySelectorAll('.btn-case').forEach(btn => {
-            const isActive = Number(btn.dataset.case) === n;
-            btn.classList.toggle('active', isActive);
-            btn.setAttribute('aria-pressed', String(isActive));
-        });
-        document.querySelectorAll('.case-label').forEach(el => { el.textContent = `${n}. VAKA`; });
-
+        fillForm();
         renderTable();
         calculateAll();
+    }
+
+    /* Üst alanları appState'ten doldur (yazılan alanda imleç kaymasın diye yalnızca farklıysa) */
+    function fillForm() {
+        const fields = {
+            'baslangic-saati': appState.startTime, 'hasta-kilo': appState.kilo,
+            'aclik-suresi': appState.aclikSuresi, 'cerrahi-sinif': appState.sinif,
+            'calc-ebv-factor': appState.calc.factor, 'calc-hct-start': appState.calc.start,
+            'calc-hct-current': appState.calc.current, 'calc-hct-target': appState.calc.target
+        };
+        Object.entries(fields).forEach(([id, value]) => {
+            const el = document.getElementById(id);
+            if (el.value !== String(value ?? '')) el.value = value ?? '';
+        });
     }
 
     function parseValid24hTime(raw) {
@@ -2883,6 +2945,7 @@
             current: document.getElementById('calc-hct-current').value,
             target: document.getElementById('calc-hct-target').value
         };
+        if (TeamSync.on) { TeamSync.changed(); return; }
         try {
             localStorage.setItem(caseStorageKey(activeCase), JSON.stringify(appState));
         } catch (e) {}
@@ -3385,6 +3448,7 @@
     }
 
     function clearAll() {
+        if (TeamSync.on) { TeamSync.clearCase(); return; }
         if (confirm(`${activeCase}. VAKA için girilen tüm değerler (başlangıç saati, kilo, cerrahi sınıf, EBV/Hb-Hct ve tablo sayıları) temizlenecek; eklediğiniz/düzenlediğiniz satır yapısı ve diğer vakalar korunacaktır. Onaylıyor musunuz?`)) {
             appState.startTime = "";
             appState.kilo = "";
@@ -3905,6 +3969,8 @@
         window.cleanupAfterPrint = cleanupAfterPrint;
     })();
 </script>
+<script src="firebase-config.js"></script>
+<script src="sync.js"></script>
 
 </body>
 </html>

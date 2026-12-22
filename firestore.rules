@@ -1,0 +1,32 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // YAYINLAMADAN ÖNCE: yöneticinin Google e-postasını küçük harfle yazın.
+    function ownerEmail() { return 'YONETICI@ORNEK.COM'; }
+
+    function email() { return request.auth.token.email.lower(); }
+    function verified() { return request.auth != null && request.auth.token.email_verified == true; }
+    function isOwner() { return verified() && email() == ownerEmail(); }
+    function isMember() {
+      return isOwner() || (verified() && exists(/databases/$(database)/documents/members/$(email())));
+    }
+    function validCase(n) { return n in ['1', '2', '3']; }
+    function signedByCaller() { return request.resource.data.updatedEmail == request.auth.token.email; }
+
+    // Ekip listesini yalnızca yönetici görür ve değiştirir
+    match /members/{memberEmail} {
+      allow read, write: if isOwner();
+    }
+
+    // Vaka göstergesi: hangi çizelgenin açık olduğunu tutar
+    match /cases/{n} {
+      allow read: if isMember();
+      allow create, update: if isMember() && validCase(n) && signedByCaller();
+
+      match /charts/{chartId} {
+        allow read, delete: if isMember() && validCase(n);
+        allow create, update: if isMember() && validCase(n) && signedByCaller();
+      }
+    }
+  }
+}
