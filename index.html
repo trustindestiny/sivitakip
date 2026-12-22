@@ -201,9 +201,9 @@
         .top-toolbar .btn-install { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
 
         /* VAKA SEÇİCİ (Gönder / Temizle altında tam satır; araç çubuğunu genişletmez) */
-        .case-label { white-space: nowrap; }
+        .sheet-title .case-label { display: inline-block; }
 
-        /* EKİP SENKRONİZASYONU */
+        /* ODA SENKRONİZASYONU */
         .top-toolbar .btn-team { width: 0; min-width: 100%; height: 34px; font-size: 12px; background: #f8fafc; color: #475569; border-color: #e2e8f0; }
         .top-toolbar .btn-team span { overflow: hidden; text-overflow: ellipsis; }
         .top-toolbar .btn-team[data-state="ok"] { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
@@ -213,17 +213,16 @@
         .team-loading { opacity: .45; }
         .team-panel { width: min(440px, 100%); padding: 18px; background: #fff; border-radius: 16px; box-shadow: 0 20px 50px rgba(15,23,42,.3); font-size: 14px; line-height: 1.45; color: #0f172a; }
         .team-panel h3 { margin: 0 0 10px; font-size: 17px; }
-        .team-panel h4 { margin: 16px 0 6px; font-size: 14px; }
         .team-panel p { margin: 0 0 12px; }
-        .team-panel label { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 12px; }
         .team-panel button { min-height: 42px; padding: 0 14px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; font: inherit; font-weight: 600; cursor: pointer; }
         .team-panel .team-wide { display: block; width: 100%; margin-top: 8px; }
-        .team-panel button:disabled { opacity: .55; cursor: default; }
-        .team-panel .team-primary { background: #3730a3; border-color: #3730a3; color: #fff; }
-        .team-panel form { display: flex; gap: 8px; }
-        .team-panel form input { flex: 1; min-width: 0; padding: 0 10px; border: 1px solid #94a3b8; border-radius: 10px; font-size: 16px; }
-        .team-panel ul { list-style: none; margin: 8px 0 0; padding: 0; max-height: 30vh; overflow: auto; }
-        .team-panel li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0; overflow-wrap: anywhere; }
+        .team-panel { max-height: calc(100vh - 36px); overflow: auto; }
+        .room-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+        .room-blocks, .room-blocks + .room-grid:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .room-grid:empty { display: none; }
+        .team-panel .room-grid button { min-height: 48px; padding: 0 4px; font-weight: 700; }
+        .team-panel .room-grid button.active { background: #3730a3; border-color: #3730a3; color: #fff; }
+        .team-panel .room-note { font-size: 12.5px; color: #475569; }
         .team-toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 2000; width: max-content; max-width: calc(100vw - 24px); padding: 12px 16px; border-radius: 12px; background: #0f172a; color: #fff; font-size: 14px; font-weight: 600; }
         .case-switch {
             display: grid;
@@ -1950,29 +1949,17 @@
     </div>
 </div>
 
-<!-- EKİP SENKRONİZASYONU PENCERESİ -->
+<!-- ODA SEÇİMİ PENCERESİ -->
 <div id="team-modal" class="iv-modal-overlay no-print" onclick="if(event.target===this) TeamSync.closePanel()">
     <div class="team-panel" role="dialog" aria-modal="true" aria-labelledby="team-title">
-        <h3 id="team-title">Ekip senkronizasyonu</h3>
-        <div id="team-out">
-            <p>Giriş yapınca üç vaka ekiple ortak olur. Bu cihazdaki vakalar silinmez ve ekibe kendiliğinden aktarılmaz.</p>
-            <p>Hasta adı, TC kimlik no veya protokol no yazmayın.</p>
-            <label><input type="checkbox" id="team-trusted" checked> <span>Bu cihaz bana ait. Oturum açık kalsın, veriler internet yokken de kullanılabilsin.</span></label>
-            <button type="button" id="team-signin" class="team-wide team-primary" onclick="TeamSync.signIn()">Google ile giriş yap</button>
-        </div>
+        <h3 id="team-title">Oda seç</h3>
+        <div id="room-blocks" class="room-grid room-blocks" role="group" aria-label="Blok"></div>
+        <div id="room-list" class="room-grid" role="group" aria-label="Oda"></div>
+        <p class="room-note">Aynı odayı seçen herkes aynı üç vakayı görür ve değiştirir. Giriş olmadığı için kayıtlar herkese açıktır: <strong>hasta adı, TC kimlik no veya protokol no yazmayın.</strong></p>
         <div id="team-in" hidden>
-            <p>Oturum: <strong id="team-user"></strong></p>
             <button type="button" id="team-undo" class="team-wide" onclick="TeamSync.undoClear()"></button>
             <button type="button" id="team-import" class="team-wide" onclick="TeamSync.importLocal()"></button>
-            <div id="team-owner" hidden>
-                <h4>Ekip üyeleri</h4>
-                <form onsubmit="TeamSync.addMember(event)">
-                    <input type="email" id="team-email" placeholder="Google e-postası" aria-label="Eklenecek Google e-postası" autocomplete="off" required>
-                    <button type="submit">Ekle</button>
-                </form>
-                <ul id="team-members"></ul>
-            </div>
-            <button type="button" id="team-signout" class="team-wide" onclick="TeamSync.signOutClick()">Çıkış yap</button>
+            <button type="button" id="team-leave" class="team-wide" onclick="TeamSync.leaveClick()">Odadan çık (yalnızca bu cihaz)</button>
         </div>
         <button type="button" class="team-wide" onclick="TeamSync.closePanel()">Kapat</button>
     </div>
@@ -2284,6 +2271,11 @@
         loadCase(n);
     }
 
+    /* 'A BLOK · ODA 3 · 1. VAKA' ya da oda seçilmemişse '1. VAKA' */
+    function caseTitle() {
+        return (TeamSync.on ? TeamSync.roomName + ' · ' : '') + `${activeCase}. VAKA`;
+    }
+
     function loadCase(n) {
         activeCase = n;
         try { localStorage.setItem(ACTIVE_CASE_KEY, String(n)); } catch (e) {}
@@ -2293,7 +2285,7 @@
             btn.classList.toggle('active', isActive);
             btn.setAttribute('aria-pressed', String(isActive));
         });
-        document.querySelectorAll('.case-label').forEach(el => { el.textContent = `${n}. VAKA`; });
+        document.querySelectorAll('.case-label').forEach(el => { el.textContent = caseTitle(); });
 
         if (TeamSync.on) { TeamSync.openCase(); return; }
 
@@ -3524,7 +3516,7 @@
             const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
             if (!blob) throw new Error('PNG oluşturulamadı.');
 
-            const filename = `sivi-takip-vaka${activeCase}-${getFileDateStamp()}.png`;
+            const filename = `sivi-takip-${TeamSync.fileTag}vaka${activeCase}-${getFileDateStamp()}.png`;
             const file = new File([blob], filename, { type: 'image/png' });
 
             // Mobilde (iOS Safari & Android Chrome) doğrudan yerel Paylaş (WhatsApp vb.) menüsünü aç
@@ -3533,7 +3525,7 @@
                     await navigator.share({
                         files: [file],
                         title: 'Anestezi Sıvı Takip Çizelgesi',
-                        text: `Anestezi sıvı takip özeti — ${activeCase}. VAKA`
+                        text: `Anestezi sıvı takip özeti — ${caseTitle()}`
                     });
                     return;
                 } catch (shareErr) {
