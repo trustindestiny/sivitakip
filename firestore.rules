@@ -1,31 +1,38 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // YAYINLAMADAN ÖNCE: yöneticinin Google e-postasını küçük harfle yazın.
-    function ownerEmail() { return 'YONETICI@ORNEK.COM'; }
-
-    function email() { return request.auth.token.email.lower(); }
-    function verified() { return request.auth != null && request.auth.token.email_verified == true; }
-    function isOwner() { return verified() && email() == ownerEmail(); }
-    function isMember() {
-      return isOwner() || (verified() && exists(/databases/$(database)/documents/members/$(email())));
+    // DİKKAT: Giriş yoktur. Uygulamanın adresini bilen herkes bu odaları okuyup
+    // değiştirebilir. Kurallar yalnızca oda listesini ve verinin biçimini sınırlar.
+    function validCase(room, n) {
+      return room.matches('^(A-([1-7]|13_[12])|C-([1-9]|15|16|17|19|20)|D-[1-3])$') && n in ['1', '2', '3'];
     }
-    function validCase(n) { return n in ['1', '2', '3']; }
-    function signedByCaller() { return request.resource.data.updatedEmail == request.auth.token.email; }
+    function text(v, max) { return v is string && v.size() <= max; }
+    function validId(v) { return text(v, 40) && v.matches('^[a-z0-9_]+$'); }
 
-    // Ekip listesini yalnızca yönetici görür ve değiştirir
-    match /members/{memberEmail} {
-      allow read, write: if isOwner();
+    function validPointer(d) {
+      return d.keys().hasOnly(['current', 'prev', 'action', 'device', 'updatedAt'])
+        && validId(d.current) && (d.prev == null || validId(d.prev))
+        && d.action in ['create', 'clear', 'undo', 'import']
+        && text(d.device, 40) && d.updatedAt is int;
+    }
+    function validChart(d) {
+      return d.keys().hasOnly(['startTime', 'kilo', 'aclikSuresi', 'sinif', 'hours', 'calc', 'orderPos', 'orderNeg', 'rows', 'device', 'updatedAt'])
+        && text(d.startTime, 5) && text(d.kilo, 12) && text(d.aclikSuresi, 12) && text(d.sinif, 12)
+        && d.hours is int && d.hours >= 1 && d.hours <= 96
+        && d.calc is map && d.calc.keys().hasOnly(['factor', 'start', 'current', 'target'])
+        && d.orderPos is list && d.orderPos.size() <= 60
+        && d.orderNeg is list && d.orderNeg.size() <= 60
+        && d.rows is map && d.rows.size() <= 100
+        && text(d.device, 40) && d.updatedAt is int;
     }
 
-    // Vaka göstergesi: hangi çizelgenin açık olduğunu tutar
-    match /cases/{n} {
-      allow read: if isMember();
-      allow create, update: if isMember() && validCase(n) && signedByCaller();
+    match /rooms/{room}/cases/{n} {
+      allow get: if validCase(room, n);
+      allow create, update: if validCase(room, n) && validPointer(request.resource.data);
 
       match /charts/{chartId} {
-        allow read, delete: if isMember() && validCase(n);
-        allow create, update: if isMember() && validCase(n) && signedByCaller();
+        allow get, delete: if validCase(room, n);
+        allow create, update: if validCase(room, n) && validId(chartId) && validChart(request.resource.data);
       }
     }
   }

@@ -1,8 +1,8 @@
-/* Ekip senkronizasyonu (Firebase Auth + Cloud Firestore).
+/* Oda senkronizasyonu (Cloud Firestore). Giriş yoktur: aynı odayı seçen herkes
+ * aynı üç vakayı görür ve değiştirir.
  *
- * cases/{1..3}              -> { current, prev, ... }  açık çizelgenin kimliği
- * cases/{n}/charts/{id}     -> çizelgenin kendisi; hücre hücre güncellenir
- * members/{e-posta}         -> ekip listesi (yalnızca yönetici)
+ * rooms/{oda}/cases/{1..3}          -> { current, prev, ... }  açık çizelgenin kimliği
+ * rooms/{oda}/cases/{n}/charts/{id} -> çizelgenin kendisi; hücre hücre güncellenir
  *
  * "Temizle" yeni bir çizelge açar. Böylece çevrimdışı kalmış bir cihazın
  * önceki hastaya ait bekleyen girişleri yeni hastanın çizelgesine düşmez.
@@ -12,19 +12,33 @@
  */
 window.TeamSync = (() => {
     const cfg = window.SIVI_FIREBASE_CONFIG;
-    const TEAM_KEY = 'siviTakipEkip';        // '1' güvenilir cihaz, 'oturum' geçici
+    const ROOM_KEY = 'siviTakipOda';
     const WIPE_KEY = 'siviTakipEkipSil';     // önbellek silme yarım kaldı
-    const REDIRECT_KEY = 'siviTakipGiris';   // Google'a gidip dönerken doğrulama bilgisi
+    const OLD_LOGIN_KEY = 'siviTakipEkip';   // kaldırılan Google girişinden kalan kayıt
+    const BLOCKS = {
+        A: { name: 'A BLOK', rooms: ['1', '2', '3', '4', '5', '6', '7', '13.1', '13.2'] },
+        C: { name: 'C BLOK', rooms: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '15', '16', '17', '19', '20'] },
+        D: { name: 'DİĞER', rooms: ['1', '2', '3'] }
+    };
     const $ = (id) => document.getElementById(id);
 
-    let on = false;          // ekip modu açık mı
-    let auth, db, user = null, isOwner = false;
+    let on = false;          // oda modu açık mı
+    let db;
+    let room = null;         // 'A-13_1' gibi
     let baseline = null;     // açık vakanın son bilinen ortak hali
     let timer = null;        // bekleyen yerel değişiklik
     let applying = false;
     let leaving = false;
+    let denied = false;
     let unsubs = [];
-    const cases = {};        // n -> { pointer, chart, meta, unsub }
+    let cases = {};          // n -> { pointer, chart, meta, unsub }
+
+    const roomId = (block, no) => `${block}-${no.replace('.', '_')}`;
+    const validRoom = (id) => Object.keys(BLOCKS).some(b => BLOCKS[b].rooms.some(no => roomId(b, no) === id));
+    function roomName(id) {
+        const no = id.slice(2).replace('_', '.');
+        return id[0] === 'D' ? `DİĞER ${no}` : `${BLOCKS[id[0]].name} · ODA ${no}`;
+    }
 
     /* ---------- Çizelge <-> belge dönüşümü ---------- */
     const str = (v) => (v === null || v === undefined ? '' : String(v));
@@ -100,9 +114,10 @@ window.TeamSync = (() => {
     }
 
     /* ---------- Yerel değişiklik -> bulut ---------- */
-    const caseRef = (n) => FB.doc(db, 'cases', String(n));
-    const chartRef = (n, id) => FB.doc(db, 'cases', String(n), 'charts', id);
-    const stamp = () => ({ updatedEmail: user.email, updatedBy: user.displayName || user.email, updatedAt: Date.now() });
+    const caseRef = (n) => FB.doc(db, 'rooms', room, 'cases', String(n));
+    const chartRef = (n, id) => FB.doc(db, 'rooms', room, 'cases', String(n), 'charts', id);
+    const device = newId();   // değişikliği bu ekranın mı yaptığını anlamak için
+    const stamp = () => ({ device, updatedAt: Date.now() });
 
     function changed() {
         if (applying || !baseline) return;
@@ -114,7 +129,7 @@ window.TeamSync = (() => {
         clearTimeout(timer);
         timer = null;
         const c = cases[activeCase];
-        if (!baseline || !user || !c || !c.pointer) return;
+        if (!baseline || !c || !c.pointer) return;
         const now = toChart(appState);
         const changes = diff(baseline, now);
         if (!Object.keys(changes).length) {
@@ -192,7 +207,7 @@ window.TeamSync = (() => {
         el.value = v;
     }
 
-    /* index.html loadCase() ekip modunda bunu çağırır */
+    /* index.html loadCase() oda modunda bunu çağırır */
     function openCase() {
         baseline = null;
         const c = cases[activeCase];
@@ -227,11 +242,12 @@ window.TeamSync = (() => {
             c.chart = null;
             if (c.unsub) c.unsub();
             if (n === activeCase) openCase();
-            if (old && next.updatedEmail !== user.email) toast(`${n}. VAKA, ${next.updatedBy} tarafından ${next.action === 'undo' ? 'önceki kayda döndürüldü' : 'yeniden başlatıldı'}.`);
+            if (old && next.device !== device) toast(`${n}. VAKA başka bir cihazdan ${next.action === 'undo' ? 'önceki kayda döndürüldü' : 'yeniden başlatıldı'}.`);
             c.unsub = FB.onSnapshot(chartRef(n, next.current), { includeMetadataChanges: true }, (s) => {
                 c.meta = s.metadata;
                 if (s.exists()) {
                     c.chart = s.data();
+                    denied = false;
                     // Yazılmakta olan giriş varsa önce o gönderilir; ardından yeni hal gelir
                     if (n === activeCase && !timer) show(c.chart);
                 }
@@ -244,31 +260,33 @@ window.TeamSync = (() => {
     const blankChart = () => toChart(getInitialState());
 
     function createCase(n) {
-        const id = newId();
+        // Referanslar baştan alınır; işlem sürerken oda değişirse yanlış odaya yazılmasın
+        const id = newId(), pointer = caseRef(n), chart = chartRef(n, id);
         return FB.runTransaction(db, async (tx) => {
-            if ((await tx.get(caseRef(n))).exists()) return;
-            tx.set(chartRef(n, id), { ...blankChart(), ...stamp() });
-            tx.set(caseRef(n), { current: id, prev: null, action: 'create', ...stamp() });
+            if ((await tx.get(pointer)).exists()) return;
+            tx.set(chart, { ...blankChart(), ...stamp() });
+            tx.set(pointer, { current: id, prev: null, action: 'create', ...stamp() });
         });
     }
 
     function requireOnline() {
         const c = cases[activeCase];
         if (navigator.onLine && c && c.pointer && c.meta && !c.meta.fromCache) return true;
-        alert('Bu işlem bütün ekibi etkiler ve internet bağlantısı gerektirir. Bağlantı gelince tekrar deneyin.');
+        alert('Bu işlem odadaki herkesi etkiler ve internet bağlantısı gerektirir. Bağlantı gelince tekrar deneyin.');
         return false;
     }
 
     async function replaceChart(n, chart, action) {
         const id = newId();
-        const seen = cases[n].pointer.current;
+        const seen = cases[n].pointer, pointer = caseRef(n), next = chartRef(n, id);
+        const oldest = seen.prev ? chartRef(n, seen.prev) : null;
         try {
             await FB.runTransaction(db, async (tx) => {
-                const p = (await tx.get(caseRef(n))).data();
-                if (p.current !== seen) throw new Error('Vaka bu sırada başka biri tarafından değiştirildi. Kontrol edip tekrar deneyin.');
-                tx.set(chartRef(n, id), { ...chart, ...stamp() });
-                tx.set(caseRef(n), { current: id, prev: p.current, action, ...stamp() });
-                if (p.prev) tx.delete(chartRef(n, p.prev));   // yalnızca bir önceki kayıt saklanır
+                const p = (await tx.get(pointer)).data();
+                if (p.current !== seen.current || p.prev !== seen.prev) throw new Error('Vaka bu sırada başka biri tarafından değiştirildi. Kontrol edip tekrar deneyin.');
+                tx.set(next, { ...chart, ...stamp() });
+                tx.set(pointer, { current: id, prev: p.current, action, ...stamp() });
+                if (oldest) tx.delete(oldest);   // yalnızca bir önceki kayıt saklanır
             });
         } catch (e) { alert('İşlem yapılamadı: ' + (e.message || e)); }
     }
@@ -276,7 +294,7 @@ window.TeamSync = (() => {
     function clearCase() {
         if (!requireOnline()) return;
         const n = activeCase;
-        if (!confirm(`${n}. VAKA BÜTÜN EKİP İÇİN temizlenecek. Satır yapısı ve diğer vakalar korunur; silinen kayda Ekip penceresinden bir kez dönülebilir. Onaylıyor musunuz?`)) return;
+        if (!confirm(`${roomName(room)} — ${n}. VAKA HERKES İÇİN temizlenecek. Satır yapısı ve diğer vakalar korunur; silinen kayda Oda penceresinden bir kez dönülebilir. Onaylıyor musunuz?`)) return;
         flush();
         const chart = toChart(appState), blank = blankChart();
         Object.values(chart.rows).forEach(r => { r.values = {}; });
@@ -286,14 +304,14 @@ window.TeamSync = (() => {
 
     async function undoClear() {
         if (!requireOnline()) return;
-        const n = activeCase, seen = cases[n].pointer;
-        if (!seen.prev || !confirm(`${n}. VAKA bütün ekip için bir önceki kayda döndürülecek; şu an ekranda olan kayıt onun yerine saklanacak. Onaylıyor musunuz?`)) return;
+        const n = activeCase, seen = cases[n].pointer, pointer = caseRef(n);
+        if (!seen.prev || !confirm(`${roomName(room)} — ${n}. VAKA herkes için bir önceki kayda döndürülecek; şu an ekranda olan kayıt onun yerine saklanacak. Onaylıyor musunuz?`)) return;
         flush();
         try {
             await FB.runTransaction(db, async (tx) => {
-                const p = (await tx.get(caseRef(n))).data();
+                const p = (await tx.get(pointer)).data();
                 if (p.current !== seen.current || p.prev !== seen.prev) throw new Error('Vaka bu sırada değişti.');
-                tx.set(caseRef(n), { current: p.prev, prev: p.current, action: 'undo', ...stamp() });
+                tx.set(pointer, { current: p.prev, prev: p.current, action: 'undo', ...stamp() });
             });
             closePanel();
         } catch (e) { alert('İşlem yapılamadı: ' + (e.message || e)); }
@@ -305,7 +323,7 @@ window.TeamSync = (() => {
         const saved = localStorage.getItem(caseStorageKey(n));
         if (!saved) { alert(`Bu cihazda kayıtlı bir ${n}. VAKA yok.`); return; }
         const local = migrateState(JSON.parse(saved));
-        if (!confirm(`Bu cihazdaki ${n}. VAKA (kilo: ${local.kilo || '—'}, başlangıç: ${local.startTime || '—'}) ekipteki ${n}. VAKA'nın yerine geçecek. Onaylıyor musunuz?`)) return;
+        if (!confirm(`Bu cihazdaki ${n}. VAKA (kilo: ${local.kilo || '—'}, başlangıç: ${local.startTime || '—'}) ${roomName(room)} — ${n}. VAKA'nın yerine geçecek. Onaylıyor musunuz?`)) return;
         flush();
         await replaceChart(n, toChart(local), 'import');
         closePanel();
@@ -323,125 +341,53 @@ window.TeamSync = (() => {
         });
     }
 
-    /* Giriş penceresi dokunuşla aynı anda açılmalı, yoksa Safari engelleyebilir.
-       Bu yüzden Firebase, düğmeye basılmadan önce (Ekip penceresi açılınca) hazırlanır. */
-    let authReady = null;
-    function startAuth(sessionOnly) {
-        authReady = authReady || loadSdk().then(() => {
-            auth = FB.initializeAuth(FB.initializeApp(cfg), {
-                persistence: sessionOnly ? FB.browserSessionPersistence : [FB.indexedDBLocalPersistence, FB.browserLocalPersistence],
-                popupRedirectResolver: FB.browserPopupRedirectResolver
-            });
-            if (cfg.emulator) FB.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
-        }).catch(e => { authReady = null; throw e; });
-        return authReady;
-    }
-
-    function startDb(trusted) {
+    function startDb() {
         if (db) return;
-        db = FB.initializeFirestore(auth.app, {
-            localCache: trusted ? FB.persistentLocalCache({ tabManager: FB.persistentMultipleTabManager() }) : FB.memoryLocalCache()
+        db = FB.initializeFirestore(FB.initializeApp(cfg), {
+            localCache: FB.persistentLocalCache({ tabManager: FB.persistentMultipleTabManager() })
         });
         if (cfg.emulator) FB.connectFirestoreEmulator(db, '127.0.0.1', 8080);
     }
 
-    function enter(u) {
-        user = u;
+    function unwatch() {
+        unsubs.forEach(f => f());
+        unsubs = [];
+        cases = {};
+        baseline = null;
+    }
+
+    async function enterRoom(id) {
+        try {
+            await loadSdk();
+            startDb();
+        } catch (e) {
+            alert('Oda açılamadı: ' + (e.message || e));
+            return;
+        }
+        if (document.activeElement) document.activeElement.blur();
+        if (on) flush(); else saveState();   // önceki odanın / cihazın son hali kaydedilsin
+        unwatch();
+        room = id;
         on = true;
+        localStorage.setItem(ROOM_KEY, id);
         loadCase(activeCase);
         for (let n = 1; n <= CASE_COUNT; n++) watchCase(n);
-        // Üye listesini yalnızca yönetici okuyabilir
-        unsubs.push(FB.onSnapshot(FB.collection(db, 'members'), (s) => {
-            isOwner = true;
-            members = s.docs.map(d => d.id).sort();
-            renderPanel();
-        }, () => { isOwner = false; renderPanel(); }));
-        FB.onAuthStateChanged(auth, (now) => { if (!now && !leaving) leave('Oturum kapandı.'); });
         renderStatus();
     }
 
-    function finishSignIn(u, trusted) {
-        startDb(trusted);
-        saveState();   // cihazdaki vakanın son hali yerelde kalsın
-        localStorage.setItem(TEAM_KEY, trusted ? '1' : 'oturum');
-        enter(u);
+    function pickRoom(id) {
         closePanel();
+        if (id !== room && !$('btn-export-png').disabled) enterRoom(id);
     }
 
-    /* iPhone ana ekran uygulaması: SDK'nın açılır penceresi burada sessizce takılıyor.
-       Bunun yerine aynı ekranda Google'a gidilir, kimlik belirteci adresin # kısmında döner. */
-    const isIOSApp = () => navigator.standalone === true;
-    const randomHex = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
-
-    async function redirectToGoogle(trusted) {
-        const state = randomHex(), rawNonce = randomHex();
-        const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(rawNonce));
-        const nonce = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join('');
-        localStorage.setItem(REDIRECT_KEY, JSON.stringify({ state, nonce, rawNonce, trusted, at: Date.now() }));
-        saveState();
-        location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
-            client_id: cfg.googleClientId, redirect_uri: cfg.redirectUri, response_type: 'id_token',
-            scope: 'openid email profile', prompt: 'select_account', state, nonce
-        }));
-    }
-
-    /* Google'dan dönüldüyse yanıtı al ve belirteci adresten hemen sil */
-    function takeRedirectResult() {
-        const params = new URLSearchParams(location.hash.slice(1));
-        if (!params.has('state') || !(params.has('id_token') || params.has('error'))) return null;
-        history.replaceState(null, '', location.pathname + location.search);
-        let sent = null;
-        try { sent = JSON.parse(localStorage.getItem(REDIRECT_KEY)); } catch (e) {}
-        localStorage.removeItem(REDIRECT_KEY);
-        return { idToken: params.get('id_token'), error: params.get('error'), state: params.get('state'), sent };
-    }
-
-    async function completeRedirect(r) {
-        if (r.error === 'access_denied') return;
-        if (r.error) throw new Error(r.error);
-        const { sent } = r;
-        if (!sent || sent.state !== r.state || Date.now() - sent.at > 15 * 60 * 1000) throw new Error('Giriş isteği eşleşmedi veya süresi doldu. Tekrar deneyin.');
-        const claims = JSON.parse(atob(r.idToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-        if (claims.nonce !== sent.nonce) throw new Error('Giriş yanıtı doğrulanamadı. Tekrar deneyin.');
-        await startAuth(!sent.trusted);
-        const credential = new FB.OAuthProvider('google.com').credential({ idToken: r.idToken, rawNonce: sent.rawNonce });
-        const cred = await FB.signInWithCredential(auth, credential);
-        finishSignIn(cred.user, sent.trusted);
-    }
-
-    async function signIn() {
-        const trusted = $('team-trusted').checked;
-        const btn = $('team-signin');
-        if (isIOSApp() && cfg.googleClientId) {
-            try { await redirectToGoogle(trusted); } catch (e) { alert('Giriş başlatılamadı: ' + (e.message || e)); }
-            return;
-        }
-        btn.disabled = true;
-        try {
-            const provider = new FB.GoogleAuthProvider();
-            provider.setCustomParameters({ prompt: 'select_account' });
-            // Beklenmez: SDK sıraya alır, araya giren bekleme pencereyi engelletebilir
-            const persisted = FB.setPersistence(auth, trusted ? FB.indexedDBLocalPersistence : FB.browserSessionPersistence);
-            const cred = await FB.signInWithPopup(auth, provider);
-            await persisted;
-            finishSignIn(cred.user, trusted);
-        } catch (e) {
-            if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') {
-                alert('Giriş yapılamadı: ' + (e.code === 'auth/popup-blocked' ? 'tarayıcı giriş penceresini engelledi; açılır pencerelere izin verin.' : (e.message || e)));
-            }
-        } finally { btn.disabled = false; }
-    }
-
-    /* Ekip verisini cihazdan sil ve yerel moda dön */
+    /* Oda verisini cihazdan sil ve yerel moda dön */
     async function leave(message) {
         if (leaving) return;
         leaving = true;
-        baseline = null;
         clearTimeout(timer);
-        unsubs.forEach(f => f());
-        localStorage.removeItem(TEAM_KEY);
+        unwatch();
+        localStorage.removeItem(ROOM_KEY);
         localStorage.setItem(WIPE_KEY, '1');
-        try { await FB.signOut(auth); } catch (e) {}
         await wipe();
         if (message) alert(message);
         location.reload();
@@ -455,12 +401,12 @@ window.TeamSync = (() => {
         } catch (e) { /* başka sekme açık: sonraki açılışta yeniden denenir */ }
     }
 
-    function signOutClick() {
+    function leaveClick() {
         flush();
         const pending = Object.values(cases).some(c => c.meta && c.meta.hasPendingWrites);
         const text = pending || !navigator.onLine
             ? 'DİKKAT: Henüz gönderilmemiş girişler olabilir; çıkarsanız kaybolur. Yine de çıkılsın mı?'
-            : 'Ekipten çıkılsın mı? Ekip verileri bu cihazdan silinir, buluttaki kayıtlar kalır.';
+            : 'Odadan çıkılsın mı? Oda verileri bu cihazdan silinir, ortak kayıt kalır.';
         if (confirm(text)) leave();
     }
 
@@ -468,86 +414,75 @@ window.TeamSync = (() => {
         if (leaving) return;
         console.error(e);
         if (e.code === 'permission-denied') {
-            leave(`${user.email} ekip listesinde değil veya yetkisi kaldırılmış. Yöneticiden e-postanızı eklemesini isteyin.`);
+            toast('Firebase bu işleme izin vermedi; değişiklik ortak kayda yazılmadı.');
+            denied = true;
+            renderStatus();
         } else if (e.code !== 'unavailable') {
             toast('Eşitleme hatası: ' + (e.message || e.code));
         }
     }
 
-    /* ---------- Ekip penceresi ---------- */
-    let members = [];
+    /* ---------- Oda penceresi ---------- */
+    let block = null;
 
-    async function addMember(ev) {
-        ev.preventDefault();
-        const input = $('team-email');
-        const email = input.value.trim().toLowerCase();
-        if (!email || email.includes('/')) return;
-        try {
-            await FB.setDoc(FB.doc(db, 'members', email), { addedAt: Date.now() });
-            input.value = '';
-        } catch (e) { alert('Eklenemedi: ' + (e.message || e)); }
-    }
-
-    async function removeMember(email) {
-        if (!confirm(`${email} ekipten çıkarılsın mı?`)) return;
-        try { await FB.deleteDoc(FB.doc(db, 'members', email)); } catch (e) { alert('Çıkarılamadı: ' + (e.message || e)); }
-    }
+    function showBlock(b) { block = b; renderPanel(); }
 
     function renderPanel() {
-        $('team-out').hidden = on;
+        const button = (text, active, onclick) => {
+            const el = document.createElement('button');
+            el.type = 'button';
+            el.textContent = text;
+            el.classList.toggle('active', active);
+            el.setAttribute('aria-pressed', String(active));
+            el.onclick = onclick;
+            return el;
+        };
+        $('room-blocks').replaceChildren(...Object.keys(BLOCKS).map(b => button(BLOCKS[b].name, b === block, () => showBlock(b))));
+        $('room-list').replaceChildren(...(block ? BLOCKS[block].rooms : []).map(no => {
+            const id = roomId(block, no);
+            return button(block === 'D' ? `DİĞER ${no}` : no, id === room, () => pickRoom(id));
+        }));
         $('team-in').hidden = !on;
-        $('team-owner').hidden = !isOwner;
         if (!on) return;
         const c = cases[activeCase];
-        $('team-user').textContent = user.email;
         $('team-undo').hidden = !(c && c.pointer && c.pointer.prev);
         $('team-undo').textContent = `${activeCase}. VAKA: önceki kayda dön`;
-        $('team-import').textContent = `Bu cihazdaki ${activeCase}. VAKA'yı ekibe aktar`;
-        const list = $('team-members');
-        list.replaceChildren(...members.map(m => {
-            const li = document.createElement('li');
-            const b = document.createElement('button');
-            li.textContent = m;
-            b.type = 'button';
-            b.textContent = 'Çıkar';
-            b.onclick = () => removeMember(m);
-            li.appendChild(b);
-            return li;
-        }));
+        $('team-import').textContent = `Bu cihazdaki ${activeCase}. VAKA'yı odaya aktar`;
     }
 
     function openPanel() {
+        block = room ? room[0] : block;
         renderPanel();
         $('team-modal').classList.add('open');
-        if (on) return;
-        const btn = $('team-signin');
-        btn.disabled = !auth;
-        startAuth(false).then(() => { btn.disabled = false; })
-            .catch(() => { closePanel(); alert('Giriş hazırlanamadı. İnternet bağlantısını kontrol edip tekrar deneyin.'); });
+        loadSdk().catch(() => {});
     }
     const closePanel = () => $('team-modal').classList.remove('open');
 
     function renderStatus() {
         const btn = $('btn-team');
         const c = cases[activeCase];
-        let cls = 'off', text = 'Ekip senkronizasyonu kapalı · Giriş yap';
+        let cls = 'off', text = 'Oda seçilmedi · yalnızca bu cihazda';
         if (on) {
             const m = c && c.meta;
             const pending = Boolean(timer) || (m && m.hasPendingWrites);
-            if (!m || !c.chart) {
+            if (denied) {
+                cls = 'offline';
+                text = 'Ortak kayda erişilemiyor';
+            } else if (!m || !c.chart) {
                 cls = 'busy';
-                text = navigator.onLine ? 'Ekip verisi yükleniyor…' : 'Ekip verisi için internet bekleniyor…';
+                text = navigator.onLine ? 'Oda verisi yükleniyor…' : 'Oda verisi için internet bekleniyor…';
             } else if (!navigator.onLine || m.fromCache) {
                 cls = 'offline';
-                text = pending ? 'Çevrimdışı · bekleyen giriş var' : 'Çevrimdışı · ekibin yeni girişleri görünmez';
+                text = pending ? 'Çevrimdışı · bekleyen giriş var' : 'Çevrimdışı · yeni girişler görünmez';
             } else if (pending) { cls = 'busy'; text = 'Gönderiliyor…'; }
             else { cls = 'ok'; text = 'Eşitlendi'; }
             if (c && c.chart && c.chart.updatedAt) {
                 const d = new Date(c.chart.updatedAt);
                 const today = d.toDateString() === new Date().toDateString();
                 const t = d.toLocaleString('tr-TR', { ...(today ? {} : { day: '2-digit', month: '2-digit' }), hour: '2-digit', minute: '2-digit' });
-                text += ` · Son: ${c.chart.updatedBy} ${t}`;
+                text += ` · Son: ${t}`;
             }
+            text = `${roomName(room)} · ${text}`;
         }
         btn.dataset.state = cls;
         $('team-status').textContent = text;
@@ -572,45 +507,34 @@ window.TeamSync = (() => {
         window.addEventListener('pagehide', flush);
         document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
         renderStatus();
-        const mode = localStorage.getItem(TEAM_KEY);
-        if (redirectResult && !mode) {
-            try { await completeRedirect(redirectResult); } catch (e) { alert('Giriş yapılamadı: ' + (e.message || e)); }
-            return;
-        }
+        const saved = localStorage.getItem(ROOM_KEY);
         try {
-            if (mode) {
-                await startAuth(mode !== '1');
-                startDb(mode === '1');
-                await auth.authStateReady();
-                if (auth.currentUser) enter(auth.currentUser);
-                else {
-                    on = false;
-                    localStorage.removeItem(TEAM_KEY);
-                    setLoading(false);
-                    loadCase(activeCase);
-                    renderStatus();
-                    toast('Ekip oturumu kapalı. Şu an yalnızca bu cihazdaki vakaları görüyorsunuz.');
-                }
-            } else if (localStorage.getItem(WIPE_KEY)) {
-                await startAuth(false);
-                startDb(true);
+            if (on) {
+                await enterRoom(saved);
+            } else if ((localStorage.getItem(WIPE_KEY) || localStorage.getItem(OLD_LOGIN_KEY)) && !sessionStorage.getItem(WIPE_KEY)) {
+                // Eski Google oturumundan veya yarım kalmış çıkıştan kalan verileri temizle
+                sessionStorage.setItem(WIPE_KEY, '1');   // sekme başına bir kez; başka sekme engellerse döngüye girmesin
+                localStorage.removeItem(OLD_LOGIN_KEY);
+                localStorage.setItem(WIPE_KEY, '1');
+                indexedDB.deleteDatabase('firebaseLocalStorageDb');
+                await loadSdk();
+                startDb();
                 await wipe();
-                db = null;
-                location.reload();
+                location.reload();   // kapatılan bağlantı aynı sayfada yeniden kullanılamaz
             }
         } catch (e) {
-            alert('Ekip senkronizasyonu başlatılamadı: ' + (e.message || e));
+            alert('Oda senkronizasyonu başlatılamadı: ' + (e.message || e));
         }
     }
 
-    const redirectResult = cfg ? takeRedirectResult() : null;
-    // Oturum doğrulanana kadar cihazdaki vaka gösterilmesin
-    if (cfg && localStorage.getItem(TEAM_KEY)) on = true;
+    // Oda yüklenene kadar cihazdaki vaka gösterilmesin
+    if (cfg && validRoom(localStorage.getItem(ROOM_KEY) || '')) { on = true; room = localStorage.getItem(ROOM_KEY); }
     document.addEventListener('DOMContentLoaded', init);
 
     return {
         get on() { return on; },
-        changed, flush, openCase, clearCase, undoClear, importLocal,
-        openPanel, closePanel, signIn, signOutClick, addMember
+        get roomName() { return on ? roomName(room) : ''; },
+        get fileTag() { return on ? room.replace('_', '.') + '-' : ''; },
+        changed, flush, openCase, clearCase, undoClear, importLocal, openPanel, closePanel, leaveClick
     };
 })();
