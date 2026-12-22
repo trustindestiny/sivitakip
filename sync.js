@@ -330,15 +330,17 @@ window.TeamSync = (() => {
     }
 
     /* ---------- Oturum ---------- */
+    /* Tek yükleme paylaşılır: ikinci kopya window.FB'yi değiştirip açık bağlantıyı bozar */
+    let sdk = null;
     function loadSdk() {
-        if (window.FB) return Promise.resolve();
-        return new Promise((ok, fail) => {
-            const s = document.createElement('script');
-            s.src = 'firebase-sdk.min.js';
-            s.onload = ok;
-            s.onerror = () => fail(new Error('Firebase dosyası yüklenemedi.'));
-            document.head.appendChild(s);
+        sdk = sdk || new Promise((ok, fail) => {
+            const el = document.createElement('script');
+            el.src = 'firebase-sdk.min.js';
+            el.onload = ok;
+            el.onerror = () => { sdk = null; fail(new Error('Firebase dosyası yüklenemedi.')); };
+            document.head.appendChild(el);
         });
+        return sdk;
     }
 
     function startDb() {
