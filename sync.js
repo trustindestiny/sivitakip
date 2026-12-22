@@ -1,20 +1,21 @@
 /* Oda senkronizasyonu (Cloud Firestore). Giriş yoktur: aynı odayı seçen herkes
- * aynı üç vakayı görür ve değiştirir.
+ * aynı vakayı görür ve değiştirir.
  *
- * rooms/{oda}/cases/{1..3}          -> { current, prev, ... }  açık çizelgenin kimliği
- * rooms/{oda}/cases/{n}/charts/{id} -> çizelgenin kendisi; hücre hücre güncellenir
+ * rooms/{oda}/cases/1               -> { current, prev, ... }  açık çizelgenin kimliği
+ * rooms/{oda}/cases/1/charts/{id}   -> çizelgenin kendisi; hücre hücre güncellenir
  *
  * "Temizle" yeni bir çizelge açar. Böylece çevrimdışı kalmış bir cihazın
  * önceki hastaya ait bekleyen girişleri yeni hastanın çizelgesine düşmez.
  *
- * index.html'deki genel değişken ve işlevleri kullanır: appState, activeCase,
- * CASE_COUNT, getInitialState, fillForm, renderTable, calculateAll, saveState.
+ * index.html'deki genel değişken ve işlevleri kullanır: appState,
+ * getInitialState, fillForm, renderTable, calculateAll, saveState.
  */
 window.TeamSync = (() => {
     const cfg = window.SIVI_FIREBASE_CONFIG;
     const ROOM_KEY = 'siviTakipOda';
     const WIPE_KEY = 'siviTakipEkipSil';     // önbellek silme yarım kaldı
     const OLD_LOGIN_KEY = 'siviTakipEkip';   // kaldırılan Google girişinden kalan kayıt
+    const CASE = 1;                          // bir odada aynı anda tek vaka
     const BLOCKS = {
         A: { name: 'A BLOK', rooms: ['1', '2', '3', '4', '5', '6', '7', '13.1', '13.2'] },
         C: { name: 'C BLOK', rooms: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '15', '16', '17', '19', '20'] },
@@ -128,7 +129,7 @@ window.TeamSync = (() => {
     function flush() {
         clearTimeout(timer);
         timer = null;
-        const c = cases[activeCase];
+        const c = cases[CASE];
         if (!baseline || !c || !c.pointer) return;
         const now = toChart(appState);
         const changes = diff(baseline, now);
@@ -138,7 +139,7 @@ window.TeamSync = (() => {
             return;
         }
         baseline = now;
-        FB.updateDoc(chartRef(activeCase, c.pointer.current), { ...changes, ...stamp() }).catch(onError);
+        FB.updateDoc(chartRef(CASE, c.pointer.current), { ...changes, ...stamp() }).catch(onError);
     }
 
     /* ---------- Bulut -> ekran ---------- */
@@ -210,7 +211,7 @@ window.TeamSync = (() => {
     /* index.html loadCase() oda modunda bunu çağırır */
     function openCase() {
         baseline = null;
-        const c = cases[activeCase];
+        const c = cases[CASE];
         if (c && c.chart) {
             show(c.chart);
         } else {
@@ -237,19 +238,19 @@ window.TeamSync = (() => {
             const old = c.pointer;
             const next = snap.data();
             if (old && old.current === next.current) { c.pointer = next; renderStatus(); return; }
-            if (n === activeCase && old) flush();       // yazılmakta olan giriş eski çizelgeye ait
+            if (n === CASE && old) flush();       // yazılmakta olan giriş eski çizelgeye ait
             c.pointer = next;
             c.chart = null;
             if (c.unsub) c.unsub();
-            if (n === activeCase) openCase();
-            if (old && next.device !== device) toast(`${n}. VAKA başka bir cihazdan ${next.action === 'undo' ? 'önceki kayda döndürüldü' : 'yeniden başlatıldı'}.`);
+            if (n === CASE) openCase();
+            if (old && next.device !== device) toast(`${roomName(room)} başka bir cihazdan ${next.action === 'undo' ? 'önceki kayda döndürüldü' : 'yeniden başlatıldı'}.`);
             c.unsub = FB.onSnapshot(chartRef(n, next.current), { includeMetadataChanges: true }, (s) => {
                 c.meta = s.metadata;
                 if (s.exists()) {
                     c.chart = s.data();
                     denied = false;
                     // Yazılmakta olan giriş varsa önce o gönderilir; ardından yeni hal gelir
-                    if (n === activeCase && !timer) show(c.chart);
+                    if (n === CASE && !timer) show(c.chart);
                 }
                 renderStatus();
             }, onError);
@@ -270,7 +271,7 @@ window.TeamSync = (() => {
     }
 
     function requireOnline() {
-        const c = cases[activeCase];
+        const c = cases[CASE];
         if (navigator.onLine && c && c.pointer && c.meta && !c.meta.fromCache) return true;
         alert('Bu işlem odadaki herkesi etkiler ve internet bağlantısı gerektirir. Bağlantı gelince tekrar deneyin.');
         return false;
@@ -293,8 +294,8 @@ window.TeamSync = (() => {
 
     function clearCase() {
         if (!requireOnline()) return;
-        const n = activeCase;
-        if (!confirm(`${roomName(room)} — ${n}. VAKA HERKES İÇİN temizlenecek. Satır yapısı ve diğer vakalar korunur; silinen kayda Oda penceresinden bir kez dönülebilir. Onaylıyor musunuz?`)) return;
+        const n = CASE;
+        if (!confirm(`${roomName(room)} HERKES İÇİN temizlenecek. Satır yapısı korunur; silinen kayda Oda penceresinden bir kez dönülebilir. Onaylıyor musunuz?`)) return;
         flush();
         const chart = toChart(appState), blank = blankChart();
         Object.values(chart.rows).forEach(r => { r.values = {}; });
@@ -304,8 +305,8 @@ window.TeamSync = (() => {
 
     async function undoClear() {
         if (!requireOnline()) return;
-        const n = activeCase, seen = cases[n].pointer, pointer = caseRef(n);
-        if (!seen.prev || !confirm(`${roomName(room)} — ${n}. VAKA herkes için bir önceki kayda döndürülecek; şu an ekranda olan kayıt onun yerine saklanacak. Onaylıyor musunuz?`)) return;
+        const n = CASE, seen = cases[n].pointer, pointer = caseRef(n);
+        if (!seen.prev || !confirm(`${roomName(room)} herkes için bir önceki kayda döndürülecek; şu an ekranda olan kayıt onun yerine saklanacak. Onaylıyor musunuz?`)) return;
         flush();
         try {
             await FB.runTransaction(db, async (tx) => {
@@ -319,11 +320,11 @@ window.TeamSync = (() => {
 
     async function importLocal() {
         if (!requireOnline()) return;
-        const n = activeCase;
-        const saved = localStorage.getItem(caseStorageKey(n));
-        if (!saved) { alert(`Bu cihazda kayıtlı bir ${n}. VAKA yok.`); return; }
+        const n = CASE;
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) { alert('Bu cihazda kayıtlı bir vaka yok.'); return; }
         const local = migrateState(JSON.parse(saved));
-        if (!confirm(`Bu cihazdaki ${n}. VAKA (kilo: ${local.kilo || '—'}, başlangıç: ${local.startTime || '—'}) ${roomName(room)} — ${n}. VAKA'nın yerine geçecek. Onaylıyor musunuz?`)) return;
+        if (!confirm(`Bu cihazdaki kayıt (kilo: ${local.kilo || '—'}, başlangıç: ${local.startTime || '—'}) ${roomName(room)} kaydının yerine geçecek. Onaylıyor musunuz?`)) return;
         flush();
         await replaceChart(n, toChart(local), 'import');
         closePanel();
@@ -372,8 +373,8 @@ window.TeamSync = (() => {
         room = id;
         on = true;
         localStorage.setItem(ROOM_KEY, id);
-        loadCase(activeCase);
-        for (let n = 1; n <= CASE_COUNT; n++) watchCase(n);
+        loadCase();
+        watchCase(CASE);
         renderStatus();
     }
 
@@ -446,10 +447,10 @@ window.TeamSync = (() => {
         }));
         $('team-in').hidden = !on;
         if (!on) return;
-        const c = cases[activeCase];
+        const c = cases[CASE];
         $('team-undo').hidden = !(c && c.pointer && c.pointer.prev);
-        $('team-undo').textContent = `${activeCase}. VAKA: önceki kayda dön`;
-        $('team-import').textContent = `Bu cihazdaki ${activeCase}. VAKA'yı odaya aktar`;
+        $('team-undo').textContent = 'Önceki kayda dön';
+        $('team-import').textContent = 'Bu cihazdaki kaydı odaya aktar';
     }
 
     function openPanel() {
@@ -462,7 +463,7 @@ window.TeamSync = (() => {
 
     function renderStatus() {
         const btn = $('btn-team');
-        const c = cases[activeCase];
+        const c = cases[CASE];
         let cls = 'off', text = 'Oda seçilmedi · yalnızca bu cihazda';
         if (on) {
             const m = c && c.meta;
