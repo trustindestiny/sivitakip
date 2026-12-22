@@ -322,21 +322,26 @@ window.TeamSync = (() => {
         });
     }
 
-    async function start(trusted) {
+    /* Giriş penceresi dokunuşla aynı anda açılmalı, yoksa Safari engelleyebilir.
+       Bu yüzden Firebase, düğmeye basılmadan önce (Ekip penceresi açılınca) hazırlanır. */
+    let authReady = null;
+    function startAuth(sessionOnly) {
+        authReady = authReady || loadSdk().then(() => {
+            auth = FB.initializeAuth(FB.initializeApp(cfg), {
+                persistence: sessionOnly ? FB.browserSessionPersistence : [FB.indexedDBLocalPersistence, FB.browserLocalPersistence],
+                popupRedirectResolver: FB.browserPopupRedirectResolver
+            });
+            if (cfg.emulator) FB.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+        }).catch(e => { authReady = null; throw e; });
+        return authReady;
+    }
+
+    function startDb(trusted) {
         if (db) return;
-        await loadSdk();
-        const app = FB.initializeApp(cfg);
-        auth = FB.initializeAuth(app, {
-            persistence: trusted ? [FB.indexedDBLocalPersistence, FB.browserLocalPersistence] : FB.browserSessionPersistence,
-            popupRedirectResolver: FB.browserPopupRedirectResolver
-        });
-        db = FB.initializeFirestore(app, {
+        db = FB.initializeFirestore(auth.app, {
             localCache: trusted ? FB.persistentLocalCache({ tabManager: FB.persistentMultipleTabManager() }) : FB.memoryLocalCache()
         });
-        if (cfg.emulator) {
-            FB.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
-            FB.connectFirestoreEmulator(db, '127.0.0.1', 8080);
-        }
+        if (cfg.emulator) FB.connectFirestoreEmulator(db, '127.0.0.1', 8080);
     }
 
     function enter(u) {
@@ -359,10 +364,13 @@ window.TeamSync = (() => {
         const btn = $('team-signin');
         btn.disabled = true;
         try {
-            await start(trusted);
             const provider = new FB.GoogleAuthProvider();
             provider.setCustomParameters({ prompt: 'select_account' });
+            // Beklenmez: SDK sıraya alır, araya giren bekleme pencereyi engelletebilir
+            const persisted = FB.setPersistence(auth, trusted ? FB.indexedDBLocalPersistence : FB.browserSessionPersistence);
             const cred = await FB.signInWithPopup(auth, provider);
+            await persisted;
+            startDb(trusted);
             saveState();   // cihazdaki vakanın son hali yerelde kalsın
             localStorage.setItem(TEAM_KEY, trusted ? '1' : 'oturum');
             enter(cred.user);
@@ -458,7 +466,15 @@ window.TeamSync = (() => {
         }));
     }
 
-    const openPanel = () => { renderPanel(); $('team-modal').classList.add('open'); };
+    function openPanel() {
+        renderPanel();
+        $('team-modal').classList.add('open');
+        if (on) return;
+        const btn = $('team-signin');
+        btn.disabled = !auth;
+        startAuth(false).then(() => { btn.disabled = false; })
+            .catch(() => { closePanel(); alert('Giriş hazırlanamadı. İnternet bağlantısını kontrol edip tekrar deneyin.'); });
+    }
     const closePanel = () => $('team-modal').classList.remove('open');
 
     function renderStatus() {
@@ -509,7 +525,8 @@ window.TeamSync = (() => {
         const mode = localStorage.getItem(TEAM_KEY);
         try {
             if (mode) {
-                await start(mode === '1');
+                await startAuth(mode !== '1');
+                startDb(mode === '1');
                 await auth.authStateReady();
                 if (auth.currentUser) enter(auth.currentUser);
                 else {
@@ -521,7 +538,8 @@ window.TeamSync = (() => {
                     toast('Ekip oturumu kapalı. Şu an yalnızca bu cihazdaki vakaları görüyorsunuz.');
                 }
             } else if (localStorage.getItem(WIPE_KEY)) {
-                await start(true);
+                await startAuth(false);
+                startDb(true);
                 await wipe();
                 db = null;
                 location.reload();
