@@ -7,5 +7,8 @@ window.SIVI_FIREBASE_CONFIG = {
     projectId: "sivi-takip",
     storageBucket: "sivi-takip.firebasestorage.app",
     messagingSenderId: "131449890220",
-    appId: "1:131449890220:web:8fcd326e2091ecdcac8609"
+    appId: "1:131449890220:web:8fcd326e2091ecdcac8609",
+    // iPhone ana ekran uygulamasında Google girişi için (bkz. FIREBASE.md)
+    googleClientId: "131449890220-ms4n5nfen7hcgm9lbvueg78f01i6ppub.apps.googleusercontent.com",
+    redirectUri: "https://trustindestiny.github.io/sivitakip/"
 };

@@ -14,6 +14,7 @@ window.TeamSync = (() => {
     const cfg = window.SIVI_FIREBASE_CONFIG;
     const TEAM_KEY = 'siviTakipEkip';        // '1' güvenilir cihaz, 'oturum' geçici
     const WIPE_KEY = 'siviTakipEkipSil';     // önbellek silme yarım kaldı
+    const REDIRECT_KEY = 'siviTakipGiris';   // Google'a gidip dönerken doğrulama bilgisi
     const $ = (id) => document.getElementById(id);
 
     let on = false;          // ekip modu açık mı
@@ -359,9 +360,62 @@ window.TeamSync = (() => {
         renderStatus();
     }
 
+    function finishSignIn(u, trusted) {
+        startDb(trusted);
+        saveState();   // cihazdaki vakanın son hali yerelde kalsın
+        localStorage.setItem(TEAM_KEY, trusted ? '1' : 'oturum');
+        enter(u);
+        closePanel();
+    }
+
+    /* iPhone ana ekran uygulaması: SDK'nın açılır penceresi burada sessizce takılıyor.
+       Bunun yerine aynı ekranda Google'a gidilir, kimlik belirteci adresin # kısmında döner. */
+    const isIOSApp = () => navigator.standalone === true;
+    const randomHex = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+
+    async function redirectToGoogle(trusted) {
+        const state = randomHex(), rawNonce = randomHex();
+        const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(rawNonce));
+        const nonce = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join('');
+        localStorage.setItem(REDIRECT_KEY, JSON.stringify({ state, nonce, rawNonce, trusted, at: Date.now() }));
+        saveState();
+        location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
+            client_id: cfg.googleClientId, redirect_uri: cfg.redirectUri, response_type: 'id_token',
+            scope: 'openid email profile', prompt: 'select_account', state, nonce
+        }));
+    }
+
+    /* Google'dan dönüldüyse yanıtı al ve belirteci adresten hemen sil */
+    function takeRedirectResult() {
+        const params = new URLSearchParams(location.hash.slice(1));
+        if (!params.has('state') || !(params.has('id_token') || params.has('error'))) return null;
+        history.replaceState(null, '', location.pathname + location.search);
+        let sent = null;
+        try { sent = JSON.parse(localStorage.getItem(REDIRECT_KEY)); } catch (e) {}
+        localStorage.removeItem(REDIRECT_KEY);
+        return { idToken: params.get('id_token'), error: params.get('error'), state: params.get('state'), sent };
+    }
+
+    async function completeRedirect(r) {
+        if (r.error === 'access_denied') return;
+        if (r.error) throw new Error(r.error);
+        const { sent } = r;
+        if (!sent || sent.state !== r.state || Date.now() - sent.at > 15 * 60 * 1000) throw new Error('Giriş isteği eşleşmedi veya süresi doldu. Tekrar deneyin.');
+        const claims = JSON.parse(atob(r.idToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+        if (claims.nonce !== sent.nonce) throw new Error('Giriş yanıtı doğrulanamadı. Tekrar deneyin.');
+        await startAuth(!sent.trusted);
+        const credential = new FB.OAuthProvider('google.com').credential({ idToken: r.idToken, rawNonce: sent.rawNonce });
+        const cred = await FB.signInWithCredential(auth, credential);
+        finishSignIn(cred.user, sent.trusted);
+    }
+
     async function signIn() {
         const trusted = $('team-trusted').checked;
         const btn = $('team-signin');
+        if (isIOSApp() && cfg.googleClientId) {
+            try { await redirectToGoogle(trusted); } catch (e) { alert('Giriş başlatılamadı: ' + (e.message || e)); }
+            return;
+        }
         btn.disabled = true;
         try {
             const provider = new FB.GoogleAuthProvider();
@@ -370,11 +424,7 @@ window.TeamSync = (() => {
             const persisted = FB.setPersistence(auth, trusted ? FB.indexedDBLocalPersistence : FB.browserSessionPersistence);
             const cred = await FB.signInWithPopup(auth, provider);
             await persisted;
-            startDb(trusted);
-            saveState();   // cihazdaki vakanın son hali yerelde kalsın
-            localStorage.setItem(TEAM_KEY, trusted ? '1' : 'oturum');
-            enter(cred.user);
-            closePanel();
+            finishSignIn(cred.user, trusted);
         } catch (e) {
             if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') {
                 alert('Giriş yapılamadı: ' + (e.code === 'auth/popup-blocked' ? 'tarayıcı giriş penceresini engelledi; açılır pencerelere izin verin.' : (e.message || e)));
@@ -523,6 +573,10 @@ window.TeamSync = (() => {
         document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
         renderStatus();
         const mode = localStorage.getItem(TEAM_KEY);
+        if (redirectResult && !mode) {
+            try { await completeRedirect(redirectResult); } catch (e) { alert('Giriş yapılamadı: ' + (e.message || e)); }
+            return;
+        }
         try {
             if (mode) {
                 await startAuth(mode !== '1');
@@ -549,6 +603,7 @@ window.TeamSync = (() => {
         }
     }
 
+    const redirectResult = cfg ? takeRedirectResult() : null;
     // Oturum doğrulanana kadar cihazdaki vaka gösterilmesin
     if (cfg && localStorage.getItem(TEAM_KEY)) on = true;
     document.addEventListener('DOMContentLoaded', init);
