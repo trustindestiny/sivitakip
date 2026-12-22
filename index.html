@@ -200,6 +200,19 @@
         .top-toolbar .btn-clear:hover { background: #fff1f2; }
         .top-toolbar .btn-install { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
 
+        /* VAKA SEÇİCİ (Gönder / Temizle altında tam satır; araç çubuğunu genişletmez) */
+        .case-label { white-space: nowrap; }
+        .case-switch {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 6px;
+            width: 0;
+            min-width: 100%;
+        }
+        .top-toolbar .btn-case { background: #f8fafc; color: #334155; border-color: #cbd5e1; padding: 0 8px; }
+        .top-toolbar .btn-case:hover { background: #e2e8f0; }
+        .top-toolbar .btn-case.active { background: #3730a3; color: #fff; border-color: #3730a3; }
+
         @media (max-width: 768px) {
             .top-toolbar {
                 display: flex !important;
@@ -219,6 +232,7 @@
             .tb-actions { grid-template-columns: 1.4fr 1fr; }
             .top-toolbar .btn-print { display: none !important; }
             .tb-actions .btn-install { grid-column: 1 / -1; order: 9; }
+            .case-switch { grid-column: 1 / -1; gap: 8px; }
             .top-toolbar .btn {
                 width: 100%;
                 min-width: 0;
@@ -1786,6 +1800,11 @@
         <div class="toolbar-divider"></div>
         <button type="button" class="btn btn-print" onclick="prepareAndPrint()"><svg class="tb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3.5h10V9"/><rect x="3" y="9" width="18" height="8" rx="2.5"/><path d="M7 14h10v6.5H7z"/></svg><span>Yazdır</span></button>
         <button type="button" class="btn btn-clear" onclick="clearAll()"><svg class="tb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></svg><span>Temizle</span></button>
+        <div class="case-switch" role="group" aria-label="Vaka seçimi">
+            <button type="button" class="btn btn-case active" data-case="1" aria-pressed="true" onclick="switchCase(1)"><span>1. VAKA</span></button>
+            <button type="button" class="btn btn-case" data-case="2" aria-pressed="false" onclick="switchCase(2)"><span>2. VAKA</span></button>
+            <button type="button" class="btn btn-case" data-case="3" aria-pressed="false" onclick="switchCase(3)"><span>3. VAKA</span></button>
+        </div>
     </div>
 </div>
 
@@ -1811,15 +1830,15 @@
             </div>
             <div class="calc-field">
                 <label>Başlangıç Hb veya Hct</label>
-                <input type="number" id="calc-hct-start" min="0" step="0.1" placeholder="Örn: 13.0 veya 39" oninput="updateABLCalc()">
+                <input type="number" id="calc-hct-start" min="0" step="0.1" placeholder="Örn: 13.0 veya 39" oninput="updateABLCalc(); saveState()">
             </div>
             <div class="calc-field">
                 <label>Güncel (Yeni) Hb veya Hct (EBL için)</label>
-                <input type="number" id="calc-hct-current" min="0" step="0.1" placeholder="Örn: 10.2 veya 31" oninput="updateABLCalc()">
+                <input type="number" id="calc-hct-current" min="0" step="0.1" placeholder="Örn: 10.2 veya 31" oninput="updateABLCalc(); saveState()">
             </div>
             <div class="calc-field" style="grid-column: span 2;">
                 <label>Hedef (Minimum) Hb veya Hct (ABL Limiti için — Opsiyonel)</label>
-                <input type="number" id="calc-hct-target" min="0" step="0.1" placeholder="Örn: 8.5 veya 26" oninput="updateABLCalc()">
+                <input type="number" id="calc-hct-target" min="0" step="0.1" placeholder="Örn: 8.5 veya 26" oninput="updateABLCalc(); saveState()">
             </div>
         </div>
         <div class="calc-result-bar">
@@ -1908,12 +1927,12 @@
 
 <!-- ANA FORM KAĞIDI -->
 <div class="sheet-container">
-    <h2 class="sheet-title no-print">Anestezi Sıvı Takip Çizelgesi</h2>
+    <h2 class="sheet-title no-print">Anestezi Sıvı Takip Çizelgesi — <span class="case-label">1. VAKA</span></h2>
 
     <!-- YAZDIRMA ÜST BİLGİSİ (Ekranda Gizli, Baskıda Görünür) -->
     <header class="print-header" aria-hidden="true">
         <div class="print-header-title-row">
-            <h1 class="print-title">ANESTEZİ SIVI TAKİP ÇİZELGESİ</h1>
+            <h1 class="print-title">ANESTEZİ SIVI TAKİP ÇİZELGESİ — <span class="case-label">1. VAKA</span></h1>
             <div class="print-meta-timestamp">
                 <span class="print-label">Yazdırma / Kayıt:</span>
                 <span id="print-timestamp" class="print-value">—</span>
@@ -2008,6 +2027,14 @@
 
 <script>
     const STORAGE_KEY = 'gelişmişAnesteziFormu';
+    const ACTIVE_CASE_KEY = 'siviTakipAktifVaka';
+    const CASE_COUNT = 3;
+    let activeCase = 1;
+
+    // 1. vaka eski anahtarı kullanır; böylece önceden girilmiş kayıtlar korunur
+    function caseStorageKey(n) {
+        return n === 1 ? STORAGE_KEY : `${STORAGE_KEY}_vaka${n}`;
+    }
 
     function roundVal(num) {
         if (!Number.isFinite(num)) return 0;
@@ -2036,6 +2063,7 @@
             sinif: "",
             hours: 5,
             showUrineRate: false,
+            calc: { factor: "70", start: "", current: "", target: "" },
             rowsPos: [
                 { key: "izotonik", name: "İZOTONİK", isAuto: false, isDefault: true, values: {} },
                 { key: "izolen", name: "İZOLEN", isAuto: false, isDefault: true, values: {} },
@@ -2176,6 +2204,7 @@
             sinif: saved.sinif ?? "",
             hours,
             showUrineRate: Boolean(saved.showUrineRate),
+            calc: { ...base.calc, ...(saved.calc && typeof saved.calc === 'object' ? saved.calc : {}) },
             rowsPos,
             rowsNeg
         };
@@ -2184,7 +2213,28 @@
     let appState = getInitialState();
 
     document.addEventListener('DOMContentLoaded', () => {
-        const saved = localStorage.getItem(STORAGE_KEY);
+        const last = Number(localStorage.getItem(ACTIVE_CASE_KEY));
+        loadCase(Number.isInteger(last) && last >= 1 && last <= CASE_COUNT ? last : 1);
+    });
+
+    /* Vaka değiştir: açık vakayı kaydet, seçileni yükle */
+    function switchCase(n) {
+        if (n === activeCase) return;
+        // Görsel hazırlanırken vaka değişirse yanlış hastanın çizelgesi gönderilebilir
+        if (document.getElementById('btn-export-png').disabled) return;
+        if (document.activeElement && typeof document.activeElement.blur === 'function') {
+            document.activeElement.blur();
+        }
+        saveState();
+        loadCase(n);
+    }
+
+    function loadCase(n) {
+        activeCase = n;
+        try { localStorage.setItem(ACTIVE_CASE_KEY, String(n)); } catch (e) {}
+
+        appState = getInitialState();
+        const saved = localStorage.getItem(caseStorageKey(n));
         if (saved) {
             try {
                 appState = migrateState(JSON.parse(saved));
@@ -2197,10 +2247,21 @@
         document.getElementById('hasta-kilo').value = appState.kilo;
         document.getElementById('aclik-suresi').value = appState.aclikSuresi;
         document.getElementById('cerrahi-sinif').value = appState.sinif;
+        document.getElementById('calc-ebv-factor').value = appState.calc.factor;
+        document.getElementById('calc-hct-start').value = appState.calc.start;
+        document.getElementById('calc-hct-current').value = appState.calc.current;
+        document.getElementById('calc-hct-target').value = appState.calc.target;
+
+        document.querySelectorAll('.btn-case').forEach(btn => {
+            const isActive = Number(btn.dataset.case) === n;
+            btn.classList.toggle('active', isActive);
+            btn.setAttribute('aria-pressed', String(isActive));
+        });
+        document.querySelectorAll('.case-label').forEach(el => { el.textContent = `${n}. VAKA`; });
 
         renderTable();
         calculateAll();
-    });
+    }
 
     function parseValid24hTime(raw) {
         if (!raw) return null;
@@ -2816,8 +2877,14 @@
         appState.kilo = document.getElementById('hasta-kilo').value;
         appState.aclikSuresi = document.getElementById('aclik-suresi').value;
         appState.sinif = document.getElementById('cerrahi-sinif').value;
+        appState.calc = {
+            factor: document.getElementById('calc-ebv-factor').value,
+            start: document.getElementById('calc-hct-start').value,
+            current: document.getElementById('calc-hct-current').value,
+            target: document.getElementById('calc-hct-target').value
+        };
         try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            localStorage.setItem(caseStorageKey(activeCase), JSON.stringify(appState));
         } catch (e) {}
     }
 
@@ -3318,7 +3385,7 @@
     }
 
     function clearAll() {
-        if (confirm("Tüm girilen değerler (başlangıç saati, kilo, cerrahi sınıf ve tablo sayıları) temizlenecek; eklediğiniz/düzenlediğiniz satır yapısı korunacaktır. Onaylıyor musunuz?")) {
+        if (confirm(`${activeCase}. VAKA için girilen tüm değerler (başlangıç saati, kilo, cerrahi sınıf, EBV/Hb-Hct ve tablo sayıları) temizlenecek; eklediğiniz/düzenlediğiniz satır yapısı ve diğer vakalar korunacaktır. Onaylıyor musunuz?`)) {
             appState.startTime = "";
             appState.kilo = "";
             appState.aclikSuresi = 8;
@@ -3341,6 +3408,7 @@
             if (hStart) hStart.value = "";
             if (hCurr) hCurr.value = "";
             if (hTarg) hTarg.value = "";
+            document.getElementById('calc-ebv-factor').value = "70";
 
             renderTable();
             calculateAll();
@@ -3391,7 +3459,7 @@
             const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
             if (!blob) throw new Error('PNG oluşturulamadı.');
 
-            const filename = `sivi-takip-${getFileDateStamp()}.png`;
+            const filename = `sivi-takip-vaka${activeCase}-${getFileDateStamp()}.png`;
             const file = new File([blob], filename, { type: 'image/png' });
 
             // Mobilde (iOS Safari & Android Chrome) doğrudan yerel Paylaş (WhatsApp vb.) menüsünü aç
@@ -3400,7 +3468,7 @@
                     await navigator.share({
                         files: [file],
                         title: 'Anestezi Sıvı Takip Çizelgesi',
-                        text: 'Anestezi sıvı takip özeti'
+                        text: `Anestezi sıvı takip özeti — ${activeCase}. VAKA`
                     });
                     return;
                 } catch (shareErr) {
