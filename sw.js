@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sivi-takip-v11';
+const CACHE_NAME = 'sivi-takip-v12';
 const ASSETS = [
   './',
   './index.html',
@@ -7,7 +7,10 @@ const ASSETS = [
   './icon-192.png',
   './icon-512.png',
   './apple-touch-icon.png',
-  './html2canvas.min.js'
+  './html2canvas.min.js',
+  './firebase-config.js',
+  './firebase-sdk.min.js',
+  './sync.js'
 ];
 
 self.addEventListener('install', (event) => {
@@ -28,6 +31,8 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  // Firebase bağlantıları önbellekten geçmesin
+  if (new URL(event.request.url).origin !== self.location.origin) return;
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const fetchPromise = fetch(event.request)
