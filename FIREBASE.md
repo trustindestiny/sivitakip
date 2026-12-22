@@ -8,7 +8,8 @@
 3. **Firestore Database** oluşturun (production modu; konum sonradan değiştirilemez).
 4. `firestore.rules` içeriğini Firestore **Rules** sekmesine yapıştırın, `YONETICI@ORNEK.COM` yerine yöneticinin Google e-postasını **küçük harfle** yazıp yayınlayın. Depo herkese açık olduğu için gerçek e-postayı bu dosyaya yazmayın.
 5. Web uygulamasının `firebaseConfig` değerini `firebase-config.js` içine koyun ve `sw.js` içindeki `CACHE_NAME` sürümünü artırın.
-6. Yönetici uygulamaya girip ekip üyelerini **Ekip** penceresinden ekler.
+6. iPhone ana ekran uygulaması için: Google Cloud Console > **APIs & Services > Credentials** altında Firebase'in oluşturduğu Web client'ı açın, **Authorized redirect URIs** listesine uygulamanın tam adresini (`firebase-config.js` içindeki `redirectUri`, sondaki `/` dahil) ekleyin. `googleClientId` bu client'ın kimliğidir.
+7. Yönetici uygulamaya girip ekip üyelerini **Ekip** penceresinden ekler.
 
 ## Nasıl çalışır
 - `cases/{1..3}` açık çizelgeyi gösterir; çizelgeler `cases/{n}/charts/{id}` altındadır. Yalnızca değişen hücreler yazılır.
@@ -16,6 +17,9 @@
 - Otomatik hesaplanan hücreler gönderilmez, her cihaz kendisi hesaplar.
 - Temizleme, önceki kayda dönme ve yerelden aktarma internet gerektirir.
 - Çıkışta ekip verisi cihazdan silinir.
+
+## Giriş yöntemi
+Normalde `signInWithPopup` kullanılır. iPhone ana ekran uygulamasında SDK pencereyi yapay bir bağlantı tıklamasıyla açar ve pencere açılmazsa hata vermeden bekler. Orada bunun yerine aynı ekranda Google'a yönlendirilir; dönen kimlik belirteci `state` ve `nonce` ile doğrulanıp `signInWithCredential` ile Firebase'e verilir.
 
 ## Bilinen sınırlar
 - Aynı hücreye iki kişi yazarsa son yazılan geçerlidir.
