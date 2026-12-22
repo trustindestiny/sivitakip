@@ -1,6 +1,6 @@
 # Oda senkronizasyonu (Firebase)
 
-Blok ve oda seçen herkes o odanın üç vakasını ortak görür ve değiştirir. **Giriş veya kod yoktur: uygulamanın adresini bilen herkes bütün odaları okuyabilir, değiştirebilir ve temizleyebilir.** Bu nedenle hasta adı, TC kimlik no veya protokol no yazılmamalıdır.
+Blok ve oda seçen herkes o odanın vakasını ortak görür ve değiştirir. **Giriş veya kod yoktur: uygulamanın adresini bilen herkes bütün odaları okuyabilir, değiştirebilir ve temizleyebilir.** Bu nedenle hasta adı, TC kimlik no veya protokol no yazılmamalıdır.
 
 `firebase-config.js` içindeki değer `null` yapılırsa özellik kapanır ve uygulama yalnızca cihazda çalışır.
 
@@ -12,11 +12,11 @@ Blok ve oda seçen herkes o odanın üç vakasını ortak görür ve değiştiri
 Oda listesi değişirse hem `sync.js` içindeki `BLOCKS` hem `firestore.rules` içindeki `validCase` güncellenmelidir.
 
 ## Nasıl çalışır
-- `rooms/{oda}/cases/{1..3}` açık çizelgeyi gösterir; çizelgeler altındaki `charts/{id}` belgeleridir. Yalnızca değişen hücreler yazılır.
+- `rooms/{oda}/cases/1` açık çizelgeyi gösterir; çizelgeler altındaki `charts/{id}` belgeleridir. Yalnızca değişen hücreler yazılır.
 - **Temizle** yeni bir çizelge açar; çevrimdışı bir cihazın eski hastaya ait bekleyen girişleri yeni hastaya karışmaz. Yalnızca bir önceki kayıt saklanır.
 - Otomatik hesaplanan hücreler gönderilmez, her cihaz kendisi hesaplar.
 - Temizleme, önceki kayda dönme ve yerelden aktarma internet gerektirir.
-- Odadan çıkınca oda verisi cihazdan silinir; oda seçilmeden önceki yerel vakalar korunur.
+- Odadan çıkınca oda verisi cihazdan silinir; oda seçilmeden önceki yerel kayıt korunur.
 
 ## Bilinen sınırlar
 - Aynı hücreye iki kişi yazarsa son yazılan geçerlidir; kimin yazdığı bilinmez.
